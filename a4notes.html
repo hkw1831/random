@@ -90,9 +90,10 @@
     button.secondary:hover { background: var(--wash); }
     button:disabled { opacity: .6; cursor: wait; }
     .status { min-height: 18px; margin: 10px 0 0; color: var(--muted); font: 12px/1.35 Arial, sans-serif; }
-    .preview-area { min-width: 0; }
+    .preview-area { min-width: 0; width: 100%; }
     #pages {
       display: grid;
+      width: 100%;
       justify-items: center;
       gap: 18px;
     }
@@ -206,9 +207,22 @@
     .loading { color: var(--muted); font: 14px Arial, sans-serif; }
 
     @media (max-width: 980px) {
-      .app { grid-template-columns: 1fr; width: min(760px, calc(100% - 24px)); }
-      .editor { position: static; }
-      .page { transform: scale(var(--page-scale, 1)); transform-origin: top center; margin-bottom: calc(-297mm * (1 - var(--page-scale, 1))); }
+      .app {
+        grid-template-columns: minmax(0, 1fr);
+        width: min(760px, calc(100% - 24px));
+      }
+      .editor {
+        position: static;
+        max-height: none;
+        overflow: visible;
+      }
+      textarea { min-height: 260px; }
+      .page { zoom: var(--page-scale, 1); }
+    }
+    @media (max-width: 520px) {
+      .app { width: calc(100% - 16px); margin-top: 8px; gap: 12px; }
+      .editor { padding: 12px; }
+      #pages { gap: 12px; }
     }
     @media print {
       @page { size: A4 portrait; margin: 0; }
@@ -216,7 +230,7 @@
       .app { display: block; margin: 0; width: auto; }
       .editor { display: none; }
       #pages { display: block; }
-      .page { box-shadow: none; page-break-after: always; }
+      .page { box-shadow: none; page-break-after: always; zoom: 1; }
       .page:last-child { page-break-after: auto; }
     }
   </style>
@@ -319,6 +333,7 @@
     const exportImageLoads = new Map();
     let lastExportImageRequest = 0;
     let isExporting = false;
+    let imageRepaginationFrame = 0;
 
     function escapeHtml(value) {
       return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -447,7 +462,8 @@
       if (code && window.hljs) window.hljs.highlightElement(code);
     }
 
-    function paginate() {
+    function paginate(preserveScroll = true) {
+      const scrollPosition = preserveScroll ? { x: window.scrollX, y: window.scrollY } : null;
       const blocks = markdownBlocks(markdownInput.value);
       pages.innerHTML = '';
       let page = null;
@@ -476,16 +492,27 @@
       });
       if (!blocks.length) body.innerHTML = '<p class="loading">Your A4 preview will appear here.</p>';
       pages.querySelectorAll('img').forEach(image => {
-        image.addEventListener('load', () => {
-          if (image.isConnected && !isExporting) paginate();
-        }, { once: true });
+        if (!image.complete) {
+          image.addEventListener('load', scheduleImageRepagination, { once: true });
+        }
       });
       updatePageNumbers();
       status.textContent = `${pages.children.length} A4 page${pages.children.length === 1 ? '' : 's'} · rendered`;
+      fitPages();
+      if (scrollPosition) window.scrollTo(scrollPosition.x, scrollPosition.y);
+    }
+
+    function scheduleImageRepagination() {
+      if (isExporting || imageRepaginationFrame) return;
+      imageRepaginationFrame = requestAnimationFrame(() => {
+        imageRepaginationFrame = 0;
+        paginate();
+      });
     }
 
     function fitPages() {
-      const scale = Math.min(1, (document.querySelector('.preview-area').clientWidth - 10) / 794);
+      const availableWidth = document.querySelector('.preview-area').clientWidth;
+      const scale = Math.min(1, Math.max(.2, (availableWidth - 8) / 794));
       document.documentElement.style.setProperty('--page-scale', scale);
     }
 
@@ -604,7 +631,7 @@
     [titleInput, markdownInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
     [fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
     window.addEventListener('resize', fitPages);
-    paginate();
+    paginate(false);
     fitPages();
   </script>
 </body>
