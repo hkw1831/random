@@ -137,12 +137,21 @@
       line-height: 1.48;
       overflow-wrap: anywhere;
     }
-    .page-number {
+    .page-footer {
       position: absolute;
-      right: var(--page-side-margin);
       bottom: 3mm;
       color: #69736e;
       font: 11px/1 Arial, sans-serif;
+    }
+    .page-number {
+      right: var(--page-side-margin);
+    }
+    .page-title {
+      left: var(--page-side-margin);
+      max-width: calc(100% - (2 * var(--page-side-margin)) - 35mm);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .page-body > :first-child { margin-top: 0; }
     .page-body > :last-child { margin-bottom: 0; }
@@ -287,6 +296,9 @@
         <label class="checkbox-label"><input id="page-number-input" type="checkbox" checked> Display page numbers</label>
       </div>
       <div class="field">
+        <label class="checkbox-label"><input id="page-title-input" type="checkbox" checked> Display title in footer</label>
+      </div>
+      <div class="field">
         <label class="checkbox-label"><input id="image-alt-input" type="checkbox"> Display image alt text</label>
       </div>
       <div class="field">
@@ -321,6 +333,7 @@
     const verticalMarginInput = document.getElementById('vertical-margin-input');
     const horizontalMarginInput = document.getElementById('horizontal-margin-input');
     const pageNumberInput = document.getElementById('page-number-input');
+    const pageTitleInput = document.getElementById('page-title-input');
     const imageAltInput = document.getElementById('image-alt-input');
     const fontFamilies = {
       serif: 'Georgia, "Times New Roman", serif',
@@ -443,13 +456,17 @@
     }
 
     function pageMarkup(number) {
-      return `<article class="page"><div class="page-body"></div><footer class="page-number">Page ${number}</footer></article>`;
+      return `<article class="page"><div class="page-body"></div><footer class="page-footer page-title"></footer><footer class="page-footer page-number">Page ${number}</footer></article>`;
     }
 
-    function updatePageNumbers() {
+    function updatePageFooters() {
       [...pages.querySelectorAll('.page-number')].forEach((footer, index, all) => {
         footer.textContent = `Page ${index + 1} of ${all.length}`;
         footer.hidden = !pageNumberInput.checked;
+      });
+      [...pages.querySelectorAll('.page-title')].forEach(footer => {
+        footer.textContent = titleInput.value.trim();
+        footer.hidden = !pageTitleInput.checked || !footer.textContent;
       });
     }
 
@@ -500,7 +517,7 @@
       const ensurePage = () => {
         page = document.createElement('article');
         page.className = `page margin-v-${verticalMarginInput.value} margin-h-${horizontalMarginInput.value}`;
-        page.innerHTML = `<div class="page-body"></div><footer class="page-number"></footer>`;
+        page.innerHTML = `<div class="page-body"></div><footer class="page-footer page-title"></footer><footer class="page-footer page-number"></footer>`;
         body = page.querySelector('.page-body');
         body.style.fontSize = `${fontSizeInput.value}px`;
         body.style.fontFamily = fontFamilies[fontFamilyInput.value];
@@ -522,7 +539,7 @@
       });
       if (!blocks.length) body.innerHTML = '<p class="loading">Your A4 preview will appear here.</p>';
       if (observeImages) observePendingImages();
-      updatePageNumbers();
+      updatePageFooters();
       status.textContent = `${pages.children.length} A4 page${pages.children.length === 1 ? '' : 's'} · rendered`;
       fitPages();
       if (scrollPosition) window.scrollTo(scrollPosition.x, scrollPosition.y);
@@ -701,8 +718,8 @@
     previewButton.addEventListener('click', preview);
     pdfButton.addEventListener('click', exportPdf);
     markdownInput.addEventListener('input', scheduleMarkdownRender);
-    [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
-    [fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
+    [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
+    [fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
     window.addEventListener('resize', fitPages);
     paginate(false);
     fitPages();
