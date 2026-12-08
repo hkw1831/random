@@ -331,9 +331,12 @@
     };
     const exportImageCache = new Map();
     const exportImageLoads = new Map();
+    const imageRatioCache = new Map();
     let lastExportImageRequest = 0;
     let isExporting = false;
-    let imageRepaginationFrame = 0;
+    let imageRepaginationTimer = 0;
+    let markdownRenderTimer = 0;
+    let imageObservationGeneration = 0;
 
     function escapeHtml(value) {
       return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -462,7 +465,33 @@
       if (code && window.hljs) window.hljs.highlightElement(code);
     }
 
-    function paginate(preserveScroll = true) {
+    function cacheImageRatio(image) {
+      if (!image.complete || !image.naturalWidth || !image.naturalHeight) return false;
+      imageRatioCache.set(image.src, `${image.naturalWidth} / ${image.naturalHeight}`);
+      image.style.aspectRatio = imageRatioCache.get(image.src);
+      return true;
+    }
+
+    function restoreImageRatio(block) {
+      const image = block.matches('.image-block') ? block.querySelector('img') : null;
+      if (!image) return;
+      const ratio = imageRatioCache.get(image.src);
+      if (ratio) image.style.aspectRatio = ratio;
+    }
+
+    function moveOverflowingBlock(block, currentBody, ensurePage) {
+      const followingHeadings = [];
+      while (currentBody.lastElementChild && /^H[1-3]$/.test(currentBody.lastElementChild.tagName)) {
+        followingHeadings.unshift(currentBody.lastElementChild);
+        currentBody.lastElementChild.remove();
+      }
+      const nextBody = ensurePage();
+      followingHeadings.forEach(heading => nextBody.append(heading));
+      nextBody.append(block);
+      return nextBody;
+    }
+
+    function paginate(preserveScroll = true, observeImages = true) {
       const scrollPosition = preserveScroll ? { x: window.scrollX, y: window.scrollY } : null;
       const blocks = markdownBlocks(markdownInput.value);
       pages.innerHTML = '';
@@ -476,38 +505,77 @@
         body.style.fontSize = `${fontSizeInput.value}px`;
         body.style.fontFamily = fontFamilies[fontFamilyInput.value];
         pages.append(page);
+        return body;
       };
       ensurePage();
       blocks.forEach(markup => {
         const block = document.createRange().createContextualFragment(markup).firstElementChild;
+        restoreImageRatio(block);
         body.append(block);
         highlightCode(block);
         fitOversizedTable(block, body);
         if (body.scrollHeight > body.clientHeight && body.children.length > 1) {
           body.removeChild(block);
-          ensurePage();
-          body.append(block);
+          body = moveOverflowingBlock(block, body, ensurePage);
           fitOversizedTable(block, body);
         }
       });
       if (!blocks.length) body.innerHTML = '<p class="loading">Your A4 preview will appear here.</p>';
-      pages.querySelectorAll('img').forEach(image => {
-        if (!image.complete) {
-          image.addEventListener('load', scheduleImageRepagination, { once: true });
-        }
-      });
+      if (observeImages) observePendingImages();
       updatePageNumbers();
       status.textContent = `${pages.children.length} A4 page${pages.children.length === 1 ? '' : 's'} · rendered`;
       fitPages();
       if (scrollPosition) window.scrollTo(scrollPosition.x, scrollPosition.y);
     }
 
-    function scheduleImageRepagination() {
-      if (isExporting || imageRepaginationFrame) return;
-      imageRepaginationFrame = requestAnimationFrame(() => {
-        imageRepaginationFrame = 0;
-        paginate();
+    function observePendingImages() {
+      clearTimeout(imageRepaginationTimer);
+      const generation = ++imageObservationGeneration;
+      const pendingImages = [];
+      let newlyCached = false;
+      pages.querySelectorAll('img').forEach(image => {
+        const wasCached = imageRatioCache.has(image.src);
+        if (!cacheImageRatio(image)) {
+          pendingImages.push(image);
+        } else if (!wasCached) {
+          newlyCached = true;
+        }
       });
+      const scheduleRepagination = () => {
+        imageRepaginationTimer = window.setTimeout(() => {
+          imageRepaginationTimer = 0;
+          if (!isExporting && generation === imageObservationGeneration) paginate(true, false);
+        }, 50);
+      };
+      if (!pendingImages.length) {
+        if (newlyCached) scheduleRepagination();
+        return;
+      }
+      let remaining = pendingImages.length;
+      const settledImages = new WeakSet();
+      const imageSettled = (image, event) => {
+        if (generation !== imageObservationGeneration) return;
+        if (settledImages.has(image)) return;
+        settledImages.add(image);
+        if (event?.type === 'load') cacheImageRatio(image);
+        remaining -= 1;
+        if (remaining) return;
+        scheduleRepagination();
+      };
+      pendingImages.forEach(image => {
+        const settled = event => imageSettled(image, event);
+        image.addEventListener('load', settled, { once: true });
+        image.addEventListener('error', settled, { once: true });
+        if (image.complete) settled();
+      });
+    }
+
+    function scheduleMarkdownRender() {
+      clearTimeout(markdownRenderTimer);
+      markdownRenderTimer = window.setTimeout(() => {
+        markdownRenderTimer = 0;
+        paginate();
+      }, 150);
     }
 
     function fitPages() {
@@ -577,6 +645,8 @@
     }
 
     function preview() {
+      clearTimeout(markdownRenderTimer);
+      markdownRenderTimer = 0;
       paginate();
       pages.scrollIntoView({ behavior: 'smooth', block: 'start' });
       previewButton.textContent = 'Preview updated';
@@ -584,6 +654,8 @@
     }
 
     async function exportPdf() {
+      clearTimeout(markdownRenderTimer);
+      markdownRenderTimer = 0;
       pdfButton.disabled = true;
       pdfButton.textContent = 'Preparing PDF...';
       isExporting = true;
@@ -628,7 +700,8 @@
 
     previewButton.addEventListener('click', preview);
     pdfButton.addEventListener('click', exportPdf);
-    [titleInput, markdownInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
+    markdownInput.addEventListener('input', scheduleMarkdownRender);
+    [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
     [fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
     window.addEventListener('resize', fitPages);
     paginate(false);
