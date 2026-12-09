@@ -99,6 +99,12 @@
     button.secondary:hover { background: var(--wash); }
     button:disabled { opacity: .6; cursor: wait; }
     .status { min-height: 18px; margin: 10px 0 0; color: var(--muted); font: 12px/1.35 Arial, sans-serif; }
+    #progress {
+      width: 100%;
+      height: 8px;
+      margin-top: 7px;
+      accent-color: var(--accent);
+    }
     .preview-area { min-width: 0; width: 100%; }
     #pages {
       display: grid;
@@ -327,6 +333,7 @@
         <button id="preview-button" type="button">Preview</button>
         <button id="pdf-button" class="secondary" type="button">Export PDF</button>
       </div>
+      <progress id="progress" max="1" value="0" hidden></progress>
       <p id="status" class="status" aria-live="polite"></p>
     </section>
     <section class="preview-area" aria-label="A4 document preview">
@@ -352,6 +359,7 @@
     const pageNumberInputs = [...document.querySelectorAll('input[name="page-number-mode"]')];
     const pageTitleInput = document.getElementById('page-title-input');
     const imageAltInput = document.getElementById('image-alt-input');
+    const progress = document.getElementById('progress');
     const fontFamilies = {
       serif: 'Georgia, "Times New Roman", serif',
       sans: 'Arial, sans-serif',
@@ -362,6 +370,7 @@
     const exportImageCache = new Map();
     const exportImageLoads = new Map();
     const imageRatioCache = new Map();
+    const imageDisplayCache = new Map();
     let lastExportImageRequest = 0;
     let isExporting = false;
     let imageRepaginationTimer = 0;
@@ -511,6 +520,7 @@
       if (!image.complete || !image.naturalWidth || !image.naturalHeight) return false;
       const url = image.dataset.deferredSrc || image.src;
       imageRatioCache.set(url, `${image.naturalWidth} / ${image.naturalHeight}`);
+      imageDisplayCache.set(url, image.currentSrc || image.src);
       image.style.aspectRatio = imageRatioCache.get(url);
       return true;
     }
@@ -518,8 +528,11 @@
     function restoreImageRatio(block) {
       const image = block.matches('.image-block') ? block.querySelector('img') : null;
       if (!image) return;
-      const ratio = imageRatioCache.get(image.dataset.deferredSrc || image.src);
+      const url = image.dataset.deferredSrc || image.src;
+      const ratio = imageRatioCache.get(url);
       if (ratio) image.style.aspectRatio = ratio;
+      const source = imageDisplayCache.get(url);
+      if (source) image.src = source;
     }
 
     function moveOverflowingBlock(block, currentBody, ensurePage) {
@@ -707,13 +720,69 @@
       })));
     }
 
-    function preview() {
+    function setProgress(value, total, message) {
+      progress.hidden = false;
+      progress.max = Math.max(1, total);
+      progress.value = Math.min(value, progress.max);
+      status.textContent = message;
+    }
+
+    function hideProgress() {
+      progress.hidden = true;
+      progress.value = 0;
+    }
+
+    async function preparePages(operation) {
+      paginate(false, false);
+      const pendingImages = [...pages.querySelectorAll('img[data-deferred-src]')];
+      console.info(`[A4 Notes] ${operation}: ${pendingImages.length} image(s) to load`);
+      for (const [index, image] of pendingImages.entries()) {
+        const url = image.dataset.deferredSrc;
+        console.info(`[A4 Notes] ${operation} image ${index + 1}/${pendingImages.length}: ${url}`);
+        let loaded = false;
+        for (let attempt = 0; attempt < 3 && !loaded; attempt += 1) {
+          setProgress(index, pendingImages.length, `Loading image ${index + 1} of ${pendingImages.length} · attempt ${attempt + 1}`);
+          const result = waitForImage(image);
+          const separator = url.includes('?') ? '&' : '?';
+          image.src = attempt ? `${url}${separator}a4notes-retry=${Date.now()}` : url;
+          loaded = await result;
+          if (loaded) {
+            cacheImageRatio(image);
+          } else if (attempt < 2) {
+            await wait(1000 * (attempt + 1));
+          }
+        }
+        if (!loaded) {
+          console.error(`[A4 Notes] Image ${index + 1}/${pendingImages.length} failed: ${url}`);
+          throw new Error(`Image could not be loaded: ${image.alt || url}`);
+        }
+        console.info(`[A4 Notes] Image ${index + 1}/${pendingImages.length} loaded: ${url}`);
+        setProgress(index + 1, pendingImages.length, `Loaded image ${index + 1} of ${pendingImages.length}`);
+      }
+      setProgress(1, 1, `${operation}: paginating content`);
+      paginate(false, false);
+      return [...pages.querySelectorAll('.page')];
+    }
+
+    async function preview() {
       clearTimeout(markdownRenderTimer);
       markdownRenderTimer = 0;
-      paginate();
-      pages.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      previewButton.textContent = 'Preview updated';
-      setTimeout(() => { previewButton.textContent = 'Preview'; }, 1200);
+      previewButton.disabled = true;
+      previewButton.textContent = 'Preparing...';
+      try {
+        const previewPages = await preparePages('Preview');
+        status.textContent = `${previewPages.length} A4 page${previewPages.length === 1 ? '' : 's'} · rendered`;
+        pages.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        previewButton.textContent = 'Preview updated';
+        setTimeout(() => { previewButton.textContent = 'Preview'; }, 1200);
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'Preview failed. Check image links and try again.';
+        previewButton.textContent = 'Preview';
+      } finally {
+        hideProgress();
+        previewButton.disabled = false;
+      }
     }
 
     async function exportPdf() {
@@ -722,12 +791,15 @@
       pdfButton.disabled = true;
       pdfButton.textContent = 'Preparing PDF...';
       isExporting = true;
-      paginate();
-      const exportPages = [...pages.querySelectorAll('.page')];
       try {
+        console.info('[A4 Notes] PDF export started');
+        const exportPages = await preparePages('PDF export');
+        console.info(`[A4 Notes] Preparing ${exportPages.length} PDF page(s)`);
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         for (const [index, page] of exportPages.entries()) {
+          setProgress(index, exportPages.length, `Rendering PDF page ${index + 1} of ${exportPages.length}`);
+          console.info(`[A4 Notes] Rendering PDF page ${index + 1}/${exportPages.length}`);
           const exportPage = page.cloneNode(true);
           exportPage.style.cssText = 'position:fixed;left:-10000px;top:0;transform:none;';
           for (const image of exportPage.querySelectorAll('img')) {
@@ -747,15 +819,19 @@
           }
           if (index) pdf.addPage();
           pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 210, 297);
+          console.info(`[A4 Notes] PDF page ${index + 1}/${exportPages.length} rendered`);
+          setProgress(index + 1, exportPages.length, `Rendered PDF page ${index + 1} of ${exportPages.length}`);
         }
         const filename = (titleInput.value.trim() || 'a4-notes').replace(/[\\/:*?"<>|]+/g, '-');
         pdf.save(`${filename}.pdf`);
         status.textContent = `${exportPages.length} page${exportPages.length === 1 ? '' : 's'} exported`;
+        console.info(`[A4 Notes] PDF export complete: ${filename}.pdf`);
       } catch (error) {
         console.error(error);
         status.textContent = 'PDF export failed. Check image links and try again.';
       } finally {
         isExporting = false;
+        hideProgress();
         pdfButton.disabled = false;
         pdfButton.textContent = 'Export PDF';
       }
@@ -763,7 +839,6 @@
 
     previewButton.addEventListener('click', preview);
     pdfButton.addEventListener('click', exportPdf);
-    markdownInput.addEventListener('input', scheduleMarkdownRender);
     [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, ...pageNumberInputs, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
     [fontFamilyInput, verticalMarginInput, horizontalMarginInput, ...pageNumberInputs, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
     window.addEventListener('resize', fitPages);
