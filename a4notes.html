@@ -408,7 +408,7 @@
         if (imageParts(lines[index])) {
           const image = imageParts(lines[index]);
           const caption = imageAltInput.checked ? `<figcaption>${escapeHtml(image.alt)}</figcaption>` : '';
-          blocks.push(`<figure class="image-block atomic"><img class="note-image" src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}">${caption}</figure>`);
+          blocks.push(`<figure class="image-block atomic"><img class="note-image" data-deferred-src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}">${caption}</figure>`);
           index += 1;
           continue;
         }
@@ -509,15 +509,16 @@
 
     function cacheImageRatio(image) {
       if (!image.complete || !image.naturalWidth || !image.naturalHeight) return false;
-      imageRatioCache.set(image.src, `${image.naturalWidth} / ${image.naturalHeight}`);
-      image.style.aspectRatio = imageRatioCache.get(image.src);
+      const url = image.dataset.deferredSrc || image.src;
+      imageRatioCache.set(url, `${image.naturalWidth} / ${image.naturalHeight}`);
+      image.style.aspectRatio = imageRatioCache.get(url);
       return true;
     }
 
     function restoreImageRatio(block) {
       const image = block.matches('.image-block') ? block.querySelector('img') : null;
       if (!image) return;
-      const ratio = imageRatioCache.get(image.src);
+      const ratio = imageRatioCache.get(image.dataset.deferredSrc || image.src);
       if (ratio) image.style.aspectRatio = ratio;
     }
 
@@ -585,46 +586,55 @@
       if (scrollPosition) window.scrollTo(scrollPosition.x, scrollPosition.y);
     }
 
-    function observePendingImages() {
+    function waitForImage(image) {
+      return new Promise(resolve => {
+        const finish = loaded => {
+          image.removeEventListener('load', onLoad);
+          image.removeEventListener('error', onError);
+          resolve(loaded);
+        };
+        const onLoad = () => finish(true);
+        const onError = () => finish(false);
+        image.addEventListener('load', onLoad, { once: true });
+        image.addEventListener('error', onError, { once: true });
+      });
+    }
+
+    function wait(milliseconds) {
+      return new Promise(resolve => setTimeout(resolve, milliseconds));
+    }
+
+    async function observePendingImages() {
       clearTimeout(imageRepaginationTimer);
       const generation = ++imageObservationGeneration;
-      const pendingImages = [];
+      const pendingImages = [...pages.querySelectorAll('img[data-deferred-src]')];
       let newlyCached = false;
-      pages.querySelectorAll('img').forEach(image => {
-        const wasCached = imageRatioCache.has(image.src);
-        if (!cacheImageRatio(image)) {
-          pendingImages.push(image);
-        } else if (!wasCached) {
-          newlyCached = true;
+      for (const [index, image] of pendingImages.entries()) {
+        if (generation !== imageObservationGeneration || isExporting) return;
+        const url = image.dataset.deferredSrc;
+        const wasCached = imageRatioCache.has(url);
+        let loaded = false;
+        for (let attempt = 0; attempt < 3 && !loaded; attempt += 1) {
+          if (generation !== imageObservationGeneration || isExporting) return;
+          status.textContent = `Loading image ${index + 1} of ${pendingImages.length} · attempt ${attempt + 1}`;
+          const result = waitForImage(image);
+          const separator = url.includes('?') ? '&' : '?';
+          image.src = attempt ? `${url}${separator}a4notes-retry=${Date.now()}` : url;
+          loaded = await result;
+          if (!loaded && attempt < 2) await wait(2000 * (attempt + 1));
         }
-      });
+        if (loaded && cacheImageRatio(image) && !wasCached) newlyCached = true;
+        if (generation !== imageObservationGeneration || isExporting) return;
+        if (!wasCached) await wait(1000);
+      }
       const scheduleRepagination = () => {
         imageRepaginationTimer = window.setTimeout(() => {
           imageRepaginationTimer = 0;
-          if (!isExporting && generation === imageObservationGeneration) paginate(true, false);
+          if (!isExporting && generation === imageObservationGeneration) paginate(true);
         }, 50);
       };
-      if (!pendingImages.length) {
-        if (newlyCached) scheduleRepagination();
-        return;
-      }
-      let remaining = pendingImages.length;
-      const settledImages = new WeakSet();
-      const imageSettled = (image, event) => {
-        if (generation !== imageObservationGeneration) return;
-        if (settledImages.has(image)) return;
-        settledImages.add(image);
-        if (event?.type === 'load') cacheImageRatio(image);
-        remaining -= 1;
-        if (remaining) return;
-        scheduleRepagination();
-      };
-      pendingImages.forEach(image => {
-        const settled = event => imageSettled(image, event);
-        image.addEventListener('load', settled, { once: true });
-        image.addEventListener('error', settled, { once: true });
-        if (image.complete) settled();
-      });
+      status.textContent = `${pages.children.length} A4 page${pages.children.length === 1 ? '' : 's'} · rendered`;
+      if (newlyCached) scheduleRepagination();
     }
 
     function scheduleMarkdownRender() {
@@ -643,10 +653,6 @@
 
     function exportImageUrl(url) {
       return `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`;
-    }
-
-    function wait(milliseconds) {
-      return new Promise(resolve => setTimeout(resolve, milliseconds));
     }
 
     async function cachedExportImage(url) {
@@ -725,7 +731,7 @@
           const exportPage = page.cloneNode(true);
           exportPage.style.cssText = 'position:fixed;left:-10000px;top:0;transform:none;';
           for (const image of exportPage.querySelectorAll('img')) {
-            const originalUrl = image.src;
+            const originalUrl = image.dataset.deferredSrc || image.src;
             image.removeAttribute('src');
             image.removeAttribute('srcset');
             image.crossOrigin = 'anonymous';
