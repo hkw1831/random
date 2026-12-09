@@ -325,6 +325,9 @@
         <label class="checkbox-label"><input id="image-alt-input" type="checkbox"> Display image alt text</label>
       </div>
       <div class="field">
+        <label class="checkbox-label"><input id="markdown-page-break-input" type="checkbox"> Treat <code>---</code> as a page break</label>
+      </div>
+      <div class="field">
         <label for="markdown-input">Markdown content</label>
         <textarea id="markdown-input" spellcheck="false" placeholder="# Heading&#10;&#10;Write notes here...&#10;&#10;![Photo](https://example.com/photo.jpg)"></textarea>
         <p class="hint">Supports headings, bold, lists, links, tables, horizontal rules, and Markdown images. Images and tables stay together on one A4 page.</p>
@@ -359,6 +362,7 @@
     const pageNumberInputs = [...document.querySelectorAll('input[name="page-number-mode"]')];
     const pageTitleInput = document.getElementById('page-title-input');
     const imageAltInput = document.getElementById('image-alt-input');
+    const markdownPageBreakInput = document.getElementById('markdown-page-break-input');
     const progress = document.getElementById('progress');
     const fontFamilies = {
       serif: 'Georgia, "Times New Roman", serif',
@@ -367,8 +371,8 @@
       system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       mono: '"Courier New", Courier, monospace'
     };
-    const exportImageCache = new Map();
-    const exportImageLoads = new Map();
+    const imageBlobCache = new Map();
+    const imageBlobLoads = new Map();
     const imageRatioCache = new Map();
     const imageDisplayCache = new Map();
     let lastExportImageRequest = 0;
@@ -445,7 +449,8 @@
           continue;
         }
         if (/^(\*{3,}|-{3,}|_{3,})\s*$/.test(lines[index])) {
-          blocks.push('<hr class="atomic">');
+          const isMarkdownPageBreak = /^\s*---\s*$/.test(lines[index]) && markdownPageBreakInput.checked;
+          blocks.push(isMarkdownPageBreak ? '<div class="markdown-page-break"></div>' : '<hr class="atomic">');
           index += 1;
           continue;
         }
@@ -531,7 +536,7 @@
       const url = image.dataset.deferredSrc || image.src;
       const ratio = imageRatioCache.get(url);
       if (ratio) image.style.aspectRatio = ratio;
-      const source = imageDisplayCache.get(url);
+      const source = imageBlobCache.get(url) || imageDisplayCache.get(url);
       if (source) image.src = source;
     }
 
@@ -571,6 +576,10 @@
       ensurePage();
       blocks.forEach(markup => {
         const block = document.createRange().createContextualFragment(markup).firstElementChild;
+        if (block.classList.contains('markdown-page-break')) {
+          if (body.children.length) ensurePage();
+          return;
+        }
         if (block.tagName === 'H1') {
           sectionTitle = block.textContent.trim();
           if (body.children.length) {
@@ -591,6 +600,7 @@
           fitOversizedTable(block, body);
         }
       });
+      if (!body.children.length && pages.children.length > 1) page.remove();
       if (!blocks.length) body.innerHTML = '<p class="loading">Your A4 preview will appear here.</p>';
       if (observeImages) observePendingImages();
       updatePageFooters();
@@ -601,6 +611,10 @@
 
     function waitForImage(image) {
       return new Promise(resolve => {
+        if (image.complete && image.naturalWidth) {
+          resolve(true);
+          return;
+        }
         const finish = loaded => {
           image.removeEventListener('load', onLoad);
           image.removeEventListener('error', onError);
@@ -627,14 +641,16 @@
         const url = image.dataset.deferredSrc;
         const wasCached = imageRatioCache.has(url);
         let loaded = false;
-        for (let attempt = 0; attempt < 3 && !loaded; attempt += 1) {
+        try {
           if (generation !== imageObservationGeneration || isExporting) return;
-          status.textContent = `Loading image ${index + 1} of ${pendingImages.length} · attempt ${attempt + 1}`;
+          status.textContent = `Loading image ${index + 1} of ${pendingImages.length}`;
+          const source = await cachedImageUrl(url);
+          if (generation !== imageObservationGeneration || isExporting) return;
           const result = waitForImage(image);
-          const separator = url.includes('?') ? '&' : '?';
-          image.src = attempt ? `${url}${separator}a4notes-retry=${Date.now()}` : url;
+          image.src = source;
           loaded = await result;
-          if (!loaded && attempt < 2) await wait(2000 * (attempt + 1));
+        } catch (error) {
+          console.warn(`Image could not be loaded: ${url}`, error);
         }
         if (loaded && cacheImageRatio(image) && !wasCached) newlyCached = true;
         if (generation !== imageObservationGeneration || isExporting) return;
@@ -668,9 +684,9 @@
       return `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`;
     }
 
-    async function cachedExportImage(url) {
-      if (exportImageCache.has(url)) return exportImageCache.get(url);
-      if (exportImageLoads.has(url)) return exportImageLoads.get(url);
+    async function cachedImageUrl(url) {
+      if (imageBlobCache.has(url)) return imageBlobCache.get(url);
+      if (imageBlobLoads.has(url)) return imageBlobLoads.get(url);
       const load = (async () => {
         const proxyUrl = exportImageUrl(url);
         for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -681,30 +697,25 @@
             const response = await fetch(proxyUrl, { cache: 'force-cache', mode: 'cors' });
             if (!response.ok) throw new Error(`Image proxy returned ${response.status}`);
             const blob = await response.blob();
-            const dataUrl = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(reader.result);
-              reader.onerror = () => reject(reader.error || new Error('Image cache failed'));
-              reader.readAsDataURL(blob);
-            });
-            exportImageCache.set(url, dataUrl);
-            return dataUrl;
+            if (!blob.type.startsWith('image/')) throw new Error(`Image proxy returned ${blob.type || 'an invalid response'}`);
+            const blobUrl = URL.createObjectURL(blob);
+            imageBlobCache.set(url, blobUrl);
+            imageDisplayCache.set(url, blobUrl);
+            return blobUrl;
           } catch (error) {
             if (attempt === 2) {
-              console.warn('Using direct image proxy after cache failure', error);
-              exportImageCache.set(url, proxyUrl);
-              return proxyUrl;
+              throw error;
             }
             await wait(1000 * (attempt + 1));
           }
         }
-        return proxyUrl;
+        throw new Error(`Image could not be loaded: ${url}`);
       })();
-      exportImageLoads.set(url, load);
+      imageBlobLoads.set(url, load);
       try {
         return await load;
       } finally {
-        exportImageLoads.delete(url);
+        imageBlobLoads.delete(url);
       }
     }
 
@@ -739,19 +750,12 @@
       for (const [index, image] of pendingImages.entries()) {
         const url = image.dataset.deferredSrc;
         console.info(`[A4 Notes] ${operation} image ${index + 1}/${pendingImages.length}: ${url}`);
-        let loaded = false;
-        for (let attempt = 0; attempt < 3 && !loaded; attempt += 1) {
-          setProgress(index, pendingImages.length, `Loading image ${index + 1} of ${pendingImages.length} · attempt ${attempt + 1}`);
-          const result = waitForImage(image);
-          const separator = url.includes('?') ? '&' : '?';
-          image.src = attempt ? `${url}${separator}a4notes-retry=${Date.now()}` : url;
-          loaded = await result;
-          if (loaded) {
-            cacheImageRatio(image);
-          } else if (attempt < 2) {
-            await wait(1000 * (attempt + 1));
-          }
-        }
+        setProgress(index, pendingImages.length, `Loading image ${index + 1} of ${pendingImages.length}`);
+        const source = await cachedImageUrl(url);
+        const result = waitForImage(image);
+        image.src = source;
+        const loaded = await result;
+        if (loaded) cacheImageRatio(image);
         if (!loaded) {
           console.error(`[A4 Notes] Image ${index + 1}/${pendingImages.length} failed: ${url}`);
           throw new Error(`Image could not be loaded: ${image.alt || url}`);
@@ -807,7 +811,7 @@
             image.removeAttribute('src');
             image.removeAttribute('srcset');
             image.crossOrigin = 'anonymous';
-            image.src = await cachedExportImage(originalUrl);
+            image.src = await cachedImageUrl(originalUrl);
           }
           document.body.append(exportPage);
           let canvas;
@@ -839,10 +843,10 @@
 
     previewButton.addEventListener('click', preview);
     pdfButton.addEventListener('click', exportPdf);
-    [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, ...pageNumberInputs, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
-    [fontFamilyInput, verticalMarginInput, horizontalMarginInput, ...pageNumberInputs, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
+    window.addEventListener('beforeunload', () => {
+      imageBlobCache.forEach(blobUrl => URL.revokeObjectURL(blobUrl));
+    });
     window.addEventListener('resize', fitPages);
-    paginate(false);
     fitPages();
   </script>
 </body>
