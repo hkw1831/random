@@ -58,6 +58,15 @@
       text-transform: none;
     }
     .checkbox-label input { display: inline-block; width: auto; margin: 0; }
+    .radio-group {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .radio-group > span {
+      margin-bottom: 5px;
+    }
+    .radio-group .checkbox-label { margin: 5px 0 0; }
     input, textarea, select {
       display: block;
       width: 100%;
@@ -155,7 +164,7 @@
     }
     .page-body > :first-child { margin-top: 0; }
     .page-body > :last-child { margin-bottom: 0; }
-    .page-body h1, .page-body h2, .page-body h3 {
+    .page-body h1, .page-body h2, .page-body h3, .page-body h4, .page-body h5, .page-body h6 {
       color: #163f34;
       line-height: 1.2;
       break-after: avoid;
@@ -163,6 +172,9 @@
     .page-body h1 { margin: 0 0 .55em; font-size: 1.8em; }
     .page-body h2 { margin: 1em 0 .45em; font-size: 1.35em; }
     .page-body h3 { margin: .9em 0 .35em; font-size: 1.12em; }
+    .page-body h4 { margin: .8em 0 .3em; font-size: 1.04em; }
+    .page-body h5 { margin: .75em 0 .25em; font-size: .96em; }
+    .page-body h6 { margin: .7em 0 .2em; font-size: .88em; color: #3f554c; }
     .page-body p { margin: 0 0 .8em; }
     .page-body ul, .page-body ol { margin: 0 0 .8em 1.35em; padding: 0; }
     .page-body li { margin: .16em 0; }
@@ -293,10 +305,15 @@
         </select>
       </div>
       <div class="field">
-        <label class="checkbox-label"><input id="page-number-input" type="checkbox" checked> Display page numbers</label>
+        <fieldset class="radio-group">
+          <span class="eyebrow">Page numbers</span>
+          <label class="checkbox-label"><input type="radio" name="page-number-mode" value="none"> No page numbers</label>
+          <label class="checkbox-label"><input type="radio" name="page-number-mode" value="section" checked> Per H1 section</label>
+          <label class="checkbox-label"><input type="radio" name="page-number-mode" value="document"> Whole document</label>
+        </fieldset>
       </div>
       <div class="field">
-        <label class="checkbox-label"><input id="page-title-input" type="checkbox" checked> Display title in footer</label>
+        <label class="checkbox-label"><input id="page-title-input" type="checkbox" checked> Display H1 title in footer</label>
       </div>
       <div class="field">
         <label class="checkbox-label"><input id="image-alt-input" type="checkbox"> Display image alt text</label>
@@ -332,7 +349,7 @@
     const fontFamilyInput = document.getElementById('font-family-input');
     const verticalMarginInput = document.getElementById('vertical-margin-input');
     const horizontalMarginInput = document.getElementById('horizontal-margin-input');
-    const pageNumberInput = document.getElementById('page-number-input');
+    const pageNumberInputs = [...document.querySelectorAll('input[name="page-number-mode"]')];
     const pageTitleInput = document.getElementById('page-title-input');
     const imageAltInput = document.getElementById('image-alt-input');
     const fontFamilies = {
@@ -412,7 +429,7 @@
           blocks.push(tableMarkup(tableLines));
           continue;
         }
-        const heading = lines[index].match(/^(#{1,3})\s+(.+)$/);
+        const heading = lines[index].match(/^(#{1,6})\s+(.+)$/);
         if (heading) {
           blocks.push(`<h${heading[1].length} class="atomic">${inlineMarkdown(heading[2])}</h${heading[1].length}>`);
           index += 1;
@@ -447,7 +464,7 @@
         }
         const paragraph = [];
         while (index < lines.length && lines[index].trim()) {
-          if (paragraph.length && (/^(#{1,3})\s+/.test(lines[index]) || imageParts(lines[index]) || /^\s*([-*+]|\d+\.)\s+/.test(lines[index]))) break;
+          if (paragraph.length && (/^(#{1,6})\s+/.test(lines[index]) || imageParts(lines[index]) || /^\s*([-*+]|\d+\.)\s+/.test(lines[index]))) break;
           paragraph.push(lines[index++]);
         }
         blocks.push(`<p>${paragraph.map(inlineMarkdown).join('<br>')}</p>`);
@@ -460,12 +477,20 @@
     }
 
     function updatePageFooters() {
-      [...pages.querySelectorAll('.page-number')].forEach((footer, index, all) => {
-        footer.textContent = `Page ${index + 1} of ${all.length}`;
-        footer.hidden = !pageNumberInput.checked;
+      const pageElements = [...pages.querySelectorAll('.page')];
+      const pageNumberMode = document.querySelector('input[name="page-number-mode"]:checked').value;
+      pageElements.forEach(pageElement => {
+        const sectionId = pageElement.dataset.sectionId;
+        const numberedPages = pageNumberMode === 'section'
+          ? pageElements.filter(candidate => candidate.dataset.sectionId === sectionId)
+          : pageElements;
+        const pageIndex = numberedPages.indexOf(pageElement);
+        const footer = pageElement.querySelector('.page-number');
+        footer.textContent = `Page ${pageIndex + 1} of ${numberedPages.length}`;
+        footer.hidden = pageNumberMode === 'none';
       });
       [...pages.querySelectorAll('.page-title')].forEach(footer => {
-        footer.textContent = titleInput.value.trim();
+        footer.textContent = footer.closest('.page').dataset.sectionTitle || '';
         footer.hidden = !pageTitleInput.checked || !footer.textContent;
       });
     }
@@ -498,10 +523,11 @@
 
     function moveOverflowingBlock(block, currentBody, ensurePage) {
       const followingHeadings = [];
-      while (currentBody.lastElementChild && /^H[1-3]$/.test(currentBody.lastElementChild.tagName)) {
+      while (currentBody.lastElementChild && /^H[1-6]$/.test(currentBody.lastElementChild.tagName)) {
         followingHeadings.unshift(currentBody.lastElementChild);
         currentBody.lastElementChild.remove();
       }
+      if (!currentBody.children.length) currentBody.closest('.page').remove();
       const nextBody = ensurePage();
       followingHeadings.forEach(heading => nextBody.append(heading));
       nextBody.append(block);
@@ -514,9 +540,13 @@
       pages.innerHTML = '';
       let page = null;
       let body = null;
+      let sectionId = 0;
+      let sectionTitle = '';
       const ensurePage = () => {
         page = document.createElement('article');
         page.className = `page margin-v-${verticalMarginInput.value} margin-h-${horizontalMarginInput.value}`;
+        page.dataset.sectionId = String(sectionId);
+        page.dataset.sectionTitle = sectionTitle;
         page.innerHTML = `<div class="page-body"></div><footer class="page-footer page-title"></footer><footer class="page-footer page-number"></footer>`;
         body = page.querySelector('.page-body');
         body.style.fontSize = `${fontSizeInput.value}px`;
@@ -527,6 +557,16 @@
       ensurePage();
       blocks.forEach(markup => {
         const block = document.createRange().createContextualFragment(markup).firstElementChild;
+        if (block.tagName === 'H1') {
+          sectionTitle = block.textContent.trim();
+          if (body.children.length) {
+            sectionId += 1;
+            ensurePage();
+          } else {
+            page.dataset.sectionId = String(sectionId);
+            page.dataset.sectionTitle = sectionTitle;
+          }
+        }
         restoreImageRatio(block);
         body.append(block);
         highlightCode(block);
@@ -718,8 +758,8 @@
     previewButton.addEventListener('click', preview);
     pdfButton.addEventListener('click', exportPdf);
     markdownInput.addEventListener('input', scheduleMarkdownRender);
-    [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
-    [fontFamilyInput, verticalMarginInput, horizontalMarginInput, pageNumberInput, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
+    [titleInput, fontSizeInput, fontFamilyInput, verticalMarginInput, horizontalMarginInput, ...pageNumberInputs, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('input', paginate));
+    [fontFamilyInput, verticalMarginInput, horizontalMarginInput, ...pageNumberInputs, pageTitleInput, imageAltInput].forEach(input => input.addEventListener('change', paginate));
     window.addEventListener('resize', fitPages);
     paginate(false);
     fitPages();
