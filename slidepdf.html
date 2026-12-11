@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <title>Slide PDF Maker</title>
   <style>
     :root {
@@ -60,6 +60,8 @@
       color: var(--ink);
       background: var(--paper);
       font: 10px/1.35 Arial, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
     input:focus, textarea:focus { outline: 3px solid rgba(24, 111, 91, .18); border-color: var(--accent); }
     textarea { min-height: 280px; resize: vertical; }
@@ -286,7 +288,14 @@
     @media (max-width: 900px) {
       .app { grid-template-columns: 1fr; width: min(720px, calc(100% - 28px)); margin-top: 14px; }
       .slide-wrap { padding: 10px; }
-      .editor input, .editor textarea, .editor select { font-size: 16px; }
+      .editor input, .editor textarea, .editor select { font-size: 16px !important; }
+    }
+
+    @supports (-webkit-touch-callout: none) {
+      .editor input, .editor textarea, .editor select {
+        font-size: 16px !important;
+        line-height: normal;
+      }
     }
 
     @media print {
