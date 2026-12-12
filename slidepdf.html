@@ -247,6 +247,37 @@
       background: #fff;
     }
     .photo-slot img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+    #slide-preview .photo-slot[data-preview-photo] {
+      transition: box-shadow .12s ease, outline-color .12s ease;
+    }
+    #slide-preview .photo-slot[data-preview-photo] img {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #slide-preview .photo-slot[data-preview-photo].is-drag-source {
+      opacity: .45;
+    }
+    #slide-preview .photo-slot[data-preview-photo].is-drag-target {
+      outline: 6px solid var(--accent);
+      outline-offset: -6px;
+      box-shadow: inset 0 0 0 6px rgba(24, 111, 91, .2);
+    }
+    .photo-drag-ghost {
+      position: fixed;
+      z-index: 10000;
+      width: 120px;
+      height: 90px;
+      object-fit: contain;
+      pointer-events: none;
+      opacity: .8;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(22, 32, 29, .25);
+      transform: translate(-50%, -50%);
+    }
     .description {
       position: absolute;
       top: var(--content-top); right: var(--edge);
@@ -510,7 +541,9 @@
         const imageUrl = forExport && url ? exportImageUrl(url) : url;
         const corsAttribute = forExport ? ' crossorigin="anonymous"' : '';
         const sourceAttribute = forExport || deferImages ? 'data-deferred-src' : 'src';
-        return `<div class="photo-slot">${imageUrl ? `<img${corsAttribute} ${sourceAttribute}="${escapeHtml(imageUrl)}" alt="Photo ${number}">` : ''}</div>`;
+        const previewAttribute = !forExport && !deferImages ? ` data-preview-photo="${number}"` : '';
+        const dragAttribute = previewAttribute && imageUrl ? ' draggable="true"' : '';
+        return `<div class="photo-slot"${previewAttribute}>${imageUrl ? `<img${corsAttribute}${dragAttribute} ${sourceAttribute}="${escapeHtml(imageUrl)}" alt="Photo ${number}">` : ''}</div>`;
       };
       return `
         <div class="slide-title">${escapeHtml(data.title || '')}</div>
@@ -535,6 +568,122 @@
         photoLayout: activePhotoLayout(),
         photos: Object.fromEntries(photoInputs.map(input => [input.dataset.photo, input.value]))
       };
+    }
+
+    function photoInput(number) {
+      return photoInputs.find(input => Number(input.dataset.photo) === Number(number));
+    }
+
+    function swapPreviewPhotos(sourceNumber, targetNumber) {
+      const sourceInput = photoInput(sourceNumber);
+      const targetInput = photoInput(targetNumber);
+      if (!sourceInput || !targetInput || sourceInput === targetInput || !sourceInput.value) return;
+      [sourceInput.value, targetInput.value] = [targetInput.value, sourceInput.value];
+      updatePreview();
+    }
+
+    function clearPhotoDragState() {
+      preview.querySelectorAll('.is-drag-source, .is-drag-target').forEach(slot => {
+        slot.classList.remove('is-drag-source', 'is-drag-target');
+      });
+    }
+
+    function markPhotoDragTarget(slot) {
+      preview.querySelectorAll('.is-drag-target').forEach(current => current.classList.remove('is-drag-target'));
+      if (slot) slot.classList.add('is-drag-target');
+    }
+
+    function connectPreviewPhotoDragging() {
+      let sourceNumber = null;
+      let touchDrag = null;
+
+      preview.addEventListener('dragstart', event => {
+        const slot = event.target.closest('[data-preview-photo]');
+        if (!slot || !event.target.closest('img')) return;
+        sourceNumber = Number(slot.dataset.previewPhoto);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', String(sourceNumber));
+        requestAnimationFrame(() => slot.classList.add('is-drag-source'));
+      });
+
+      preview.addEventListener('dragover', event => {
+        const slot = event.target.closest('[data-preview-photo]');
+        if (!sourceNumber || !slot) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        markPhotoDragTarget(slot);
+      });
+
+      preview.addEventListener('dragleave', event => {
+        const slot = event.target.closest('[data-preview-photo]');
+        if (slot && !slot.contains(event.relatedTarget)) slot.classList.remove('is-drag-target');
+      });
+
+      preview.addEventListener('drop', event => {
+        const slot = event.target.closest('[data-preview-photo]');
+        if (!slot || !sourceNumber) return;
+        event.preventDefault();
+        swapPreviewPhotos(sourceNumber, Number(slot.dataset.previewPhoto));
+        sourceNumber = null;
+        clearPhotoDragState();
+      });
+
+      preview.addEventListener('dragend', () => {
+        sourceNumber = null;
+        clearPhotoDragState();
+      });
+
+      preview.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse') return;
+        const image = event.target.closest('#slide-preview .photo-slot img');
+        const slot = image?.closest('[data-preview-photo]');
+        if (!image || !slot) return;
+        image.setPointerCapture(event.pointerId);
+        touchDrag = {
+          pointerId: event.pointerId,
+          sourceNumber: Number(slot.dataset.previewPhoto),
+          sourceSlot: slot,
+          image,
+          startX: event.clientX,
+          startY: event.clientY,
+          moved: false,
+          targetSlot: null,
+          ghost: null
+        };
+      });
+
+      preview.addEventListener('pointermove', event => {
+        if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
+        const distance = Math.hypot(event.clientX - touchDrag.startX, event.clientY - touchDrag.startY);
+        if (!touchDrag.moved && distance < 6) return;
+        event.preventDefault();
+        if (!touchDrag.moved) {
+          touchDrag.moved = true;
+          touchDrag.sourceSlot.classList.add('is-drag-source');
+          touchDrag.ghost = touchDrag.image.cloneNode();
+          touchDrag.ghost.removeAttribute('draggable');
+          touchDrag.ghost.className = 'photo-drag-ghost';
+          document.body.append(touchDrag.ghost);
+        }
+        touchDrag.ghost.style.left = `${event.clientX}px`;
+        touchDrag.ghost.style.top = `${event.clientY}px`;
+        touchDrag.targetSlot = document.elementFromPoint(event.clientX, event.clientY)?.closest('#slide-preview [data-preview-photo]') || null;
+        markPhotoDragTarget(touchDrag.targetSlot);
+      });
+
+      function finishTouchDrag(event, shouldSwap) {
+        if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
+        const completedDrag = touchDrag;
+        touchDrag = null;
+        completedDrag.ghost?.remove();
+        clearPhotoDragState();
+        if (shouldSwap && completedDrag.moved && completedDrag.targetSlot) {
+          swapPreviewPhotos(completedDrag.sourceNumber, Number(completedDrag.targetSlot.dataset.previewPhoto));
+        }
+      }
+
+      preview.addEventListener('pointerup', event => finishTouchDrag(event, true));
+      preview.addEventListener('pointercancel', event => finishTouchDrag(event, false));
     }
 
     function flashButton(button, text) {
@@ -805,6 +954,7 @@
     photoCountInput.addEventListener('change', updatePreview);
     borderStyleInput.addEventListener('change', updatePreview);
     window.addEventListener('resize', fitPreview);
+    connectPreviewPhotoDragging();
     updatePreview();
   </script>
 </body>
