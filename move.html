@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoVe Quiz Card</title>
+    <style>
+        :root{--primary:#4361ee;--primary-light:#4895ef;--secondary:#3f37c9;--bg:#f0f4ff;--card:#ffffff;--text:#212529;--err:#d00000;--warn:#e67700;--info:#1971c2;--mast:#5c3db8;}
+        *{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.7;color:var(--text);background:var(--bg);padding:0.5rem 0;}
+        .container{max-width:100%;width:100%;padding:0;}
+        h1{font-size:1.8rem;font-weight:700;color:var(--primary);text-align:center;margin:0.5rem 0;}
+        .stats{display:flex;gap:0.2rem;margin:0.5rem 0;flex-wrap:nowrap;}
+        .stat-item{background:var(--card);border-radius:8px;padding:0.4rem 0.15rem;box-shadow:0 1px 4px rgba(0,0,0,.08);text-align:center;flex:1;}
+        .stat-label{font-size:0.7rem;color:#6c757d;}
+        .stat-value{font-size:1.25rem;font-weight:700;color:var(--primary);}
+        .sv-new{color:var(--info);} .sv-due{color:var(--warn);} .sv-mast{color:var(--mast);}
+        .prog-wrap{height:5px;background:#dee2e6;border-radius:3px;margin:0.3rem 0;overflow:hidden;}
+        .prog-bar{height:100%;background:linear-gradient(90deg,var(--primary),#7048e8);border-radius:3px;transition:width .5s ease;width:0%;}
+        .btn{background:var(--primary);color:#fff;border:none;padding:0.6rem 0.9rem;border-radius:6px;cursor:pointer;font-size:0.95rem;font-weight:500;transition:background .2s,transform .15s;}
+        .btn:hover{background:var(--secondary);transform:translateY(-1px);}
+        .btn:active{transform:translateY(0);}
+        .btn-err{background:var(--err);}.btn-err:hover{background:#b00000;}
+        .btn-sec{background:#6c757d;}.btn-sec:hover{background:#5a6268;}
+        .btn-sm{padding:0.35rem 0.6rem;font-size:0.82rem;}
+        .mode-row{display:flex;gap:0.35rem;margin:0.5rem 0;}
+        .mode-btn{flex:1;padding:0.55rem 0.5rem;border-radius:6px;border:2px solid transparent;background:#e9ecef;color:#495057;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all .2s;text-align:center;}
+        .mode-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 2px 8px rgba(67,97,238,.35);}
+        .mode-btn:not(.active):hover{background:#dee2e6;}
+        .controls{display:flex;gap:0.2rem;margin:0.5rem 0;}
+        .controls .btn{flex:1;white-space:nowrap;min-width:0;text-align:center;padding:0.6rem 0.3rem;}
+        .filter-row{display:flex;gap:0.35rem;margin:0.5rem 0;align-items:stretch;}
+        .filter-row .btn{flex-shrink:0;white-space:nowrap;}
+        .filter-input{flex:1;min-width:0;padding:0.55rem 0.75rem;border-radius:6px;border:1px solid rgba(67,97,238,.35);font-size:0.93rem;font-family:Menlo,Monaco,Consolas,monospace;background:#fff;color:var(--text);}
+        .filter-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(67,97,238,.18);}
+        .filter-input::placeholder{font-family:"Noto Sans TC",-apple-system,sans-serif;color:#aaa;}
+        .question-box{background:var(--card);border-radius:10px;padding:0.85rem 0.25rem;margin:0.5rem 0;box-shadow:0 2px 8px rgba(0,0,0,.07);}
+        .question{font-size:1.35rem;font-weight:600;color:var(--primary);margin-bottom:0.6rem;}
+        .question img,.answer-content img,.question-text img,.question-answer img{max-width:100%;height:auto;display:block;margin:0.5rem 0;border-radius:6px;}
+        .srs-info{display:none;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.55rem;}
+        .srs-badge{display:inline-flex;align-items:center;gap:0.2rem;font-size:0.73rem;padding:2px 9px;border-radius:10px;font-weight:700;letter-spacing:.3px;}
+        .st-new{background:rgba(25,113,194,.12);color:var(--info);}
+        .st-due{background:rgba(230,119,0,.13);color:var(--warn);}
+        .st-upcoming{background:rgba(56,176,0,.12);color:#2b8a00;}
+        .st-mastered{background:rgba(92,61,184,.12);color:var(--mast);}
+        .srs-meta{font-size:0.71rem;color:#868e96;}
+        .show-ans-wrap{text-align:center;margin:0.5rem 0;}
+        .answer-content{display:none;background:rgba(67,97,238,.08);border-left:4px solid var(--primary);padding:0.6rem 0.5rem;border-radius:0 8px 8px 0;margin-top:0.6rem;}
+        .answer-content.show{display:block;}
+        .answer-content ul,.answer-content ol{padding-left:1.4rem;}
+        .answer-content li{margin-bottom:0.4rem;}
+        .answer-content p{margin-bottom:0.5rem;}
+        .answer-content p:last-child{margin-bottom:0;}
+        .rating-wrap{display:none;margin-top:0.8rem;}
+        .rating-wrap.show{display:block;}
+        .rating-label{font-size:0.75rem;color:#868e96;text-align:center;margin-bottom:0.5rem;line-height:1.5;}
+        .rating-label strong{color:#495057;}
+        .rating-row{display:flex;gap:0.3rem;}
+        .r-btn{flex:1;min-width:0;padding:0.6rem 0.15rem;border:none;border-radius:9px;cursor:pointer;color:#fff;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s,filter .15s;}
+        .r-btn:hover{transform:translateY(-3px);box-shadow:0 5px 14px rgba(0,0,0,.22);}
+        .r-btn:active{transform:translateY(0);filter:brightness(.88);}
+        .r-again{background:linear-gradient(150deg,#e03131,#c92a2a);}
+        .r-hard{background:linear-gradient(150deg,#e67700,#d9480f);}
+        .r-good{background:linear-gradient(150deg,#2f9e44,#2b8a3e);}
+        .r-easy{background:linear-gradient(150deg,#1971c2,#1864ab);}
+        .r-icon{font-size:1.15rem;}
+        .r-text{font-size:0.88rem;}
+        .r-hint{font-size:0.67rem;font-weight:600;opacity:.92;background:rgba(255,255,255,.2);padding:1px 6px;border-radius:4px;white-space:nowrap;letter-spacing:.2px;}
+        .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;justify-content:center;align-items:flex-start;padding:1rem 0;overflow-y:auto;}
+        .modal.open{display:flex;}
+        .modal-content{background:var(--card);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.2);padding:1rem 0.4rem;max-width:100%;width:100%;}
+        .modal-title{font-size:1.3rem;font-weight:700;color:var(--primary);text-align:center;margin-bottom:0.6rem;}
+        .modal-buttons{display:flex;justify-content:center;gap:0.75rem;margin-top:1rem;flex-wrap:wrap;}
+        .modal-search-row{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.65rem;}
+        .modal-search-group{display:flex;flex-direction:column;gap:0.2rem;}
+        .modal-search-label{font-size:0.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#868e96;margin-bottom:0.15rem;}
+        .modal-search{width:100%;padding:0.48rem 0.75rem;border-radius:6px;border:1px solid rgba(67,97,238,.25);font-size:0.88rem;background:#f8f9ff;color:var(--text);transition:border-color .2s,box-shadow .2s;}
+        .modal-search:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(67,97,238,.15);background:#fff;}
+        .no-results{text-align:center;color:#adb5bd;font-size:0.9rem;padding:1.2rem 0;}
+        .q-count{font-weight:700;margin-bottom:0.6rem;text-align:center;}
+        .q-count.cd{color:var(--warn);} .q-count.cm{color:var(--mast);} .q-count.ca{color:var(--primary);}
+        .question-list{display:flex;flex-direction:column;gap:0.5rem;}
+        .question-item{background:rgba(67,97,238,.05);border-left:4px solid var(--primary);padding:0.6rem 0.4rem;border-radius:0 8px 8px 0;font-size:0.93rem;}
+        .question-item.is-mast{border-color:var(--mast);background:rgba(92,61,184,.05);}
+        .question-header{display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;flex-wrap:wrap;}
+        .question-text{flex:1;font-weight:500;}
+        .srs-mini{font-size:0.69rem;color:#868e96;margin-top:3px;}
+        .question-answer{display:none;margin-top:0.6rem;padding:0.6rem 0.4rem;background:rgba(255,255,255,.9);border-radius:5px;border:1px solid rgba(67,97,238,.2);}
+        .question-answer.show{display:block;}
+        .question-answer ul,.question-answer ol{margin:0;padding-left:1.4rem;}
+        .question-answer li{margin-bottom:0.4rem;}
+        .question-answer p{margin-bottom:0.5rem;}
+        .question-answer p:last-child{margin-bottom:0;}
+        h4{font-size:1.0rem;font-weight:700;color:var(--secondary);margin:0.85rem 0 0.3rem;padding-bottom:0.18rem;border-bottom:1px solid rgba(67,97,238,.2);}
+        h5{font-size:0.95rem;font-weight:700;color:var(--primary);margin:0.65rem 0 0.25rem;}
+        h6{font-size:0.88rem;font-weight:600;color:#555;margin:0.5rem 0 0.2rem;}
+        .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0.65rem 0;border-radius:6px;}
+        table{width:100%;border-collapse:collapse;font-size:0.88rem;min-width:260px;}
+        thead tr{background:rgba(67,97,238,.13);}
+        th{padding:0.45rem 0.6rem;text-align:left;font-weight:700;color:var(--primary);border:1px solid rgba(67,97,238,.25);white-space:nowrap;}
+        td{padding:0.42rem 0.6rem;border:1px solid rgba(67,97,238,.15);vertical-align:top;}
+        tr:nth-child(even) td{background:rgba(67,97,238,.04);}
+        pre{background:#f4f6ff;border-radius:6px;padding:0.7rem 0.85rem;overflow-x:auto;margin:0.55rem 0;border:1px solid rgba(67,97,238,.14);font-size:0.85rem;}
+        code{font-family:Menlo,Monaco,Consolas,monospace;font-size:0.87em;background:rgba(67,97,238,.09);padding:1px 5px;border-radius:3px;}
+        pre code{background:transparent;padding:0;font-size:inherit;}
+        blockquote{border-left:3px solid var(--primary-light);margin:0.55rem 0;padding:0.45rem 0.85rem;background:rgba(67,97,238,.05);border-radius:0 6px 6px 0;color:#444;}
+        blockquote p{margin:0;}
+        mark{background:rgba(255,214,0,.45);color:inherit;padding:0 3px;border-radius:3px;font-style:normal;}
+        @media(max-width:600px){h1{font-size:1.3rem;}.stat-label{font-size:0.62rem;}.stat-value{font-size:1rem;}.stat-item{padding:0.3rem 0.1rem;}.question{font-size:1.05rem;}.btn{padding:0.5rem 0.55rem;font-size:0.82rem;}.controls{flex-wrap:wrap;}.controls .btn{flex:1 1 calc(50% - 0.1rem);min-width:0;}.r-icon{font-size:.95rem;}.r-text{font-size:.75rem;}.r-hint{font-size:.6rem;}th,td{padding:0.35rem 0.4rem;font-size:0.82rem;}.modal-search-row{grid-template-columns:1fr;}}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>MoVe Quiz Card</h1>
+    <div class="stats">
+        <div class="stat-item"><div class="stat-label">總題數</div><div id="totalCount" class="stat-value">0</div></div>
+        <div class="stat-item"><div class="stat-label">新卡片</div><div id="newCount" class="stat-value sv-new">0</div></div>
+        <div class="stat-item"><div class="stat-label">今日到期</div><div id="dueCount" class="stat-value sv-due">0</div></div>
+        <div class="stat-item"><div class="stat-label">已掌握</div><div id="mastCount" class="stat-value sv-mast">0</div></div>
+    </div>
+    <div class="prog-wrap"><div id="progBar" class="prog-bar"></div></div>
+    <div class="filter-row">
+        <input type="text" id="filterInput" class="filter-input" placeholder="Regex 篩選題目（例如 ^什麼 | keyword）…">
+        <button id="filterBtn" class="btn">篩選</button>
+        <button id="clearFilterBtn" class="btn btn-sec">清除篩選</button>
+    </div>
+    <div class="mode-row">
+        <button id="modeRndBtn" class="mode-btn">🎲 隨機練習</button>
+        <button id="modeSrsBtn" class="mode-btn active">📅 間隔複習（SM-2）</button>
+    </div>
+    <div class="controls">
+        <button id="resetBtn" class="btn">重設進度</button>
+        <button id="showAllBtn" class="btn btn-sec">查看全部題目</button>
+        <button id="showDueBtn" class="btn btn-sec">查看到期題目</button>
+        <button id="showMastBtn" class="btn btn-sec">查看已掌握</button>
+    </div>
+    <div class="question-box">
+        <div id="srsInfo" class="srs-info"></div>
+        <div id="question" class="question"></div>
+        <div id="showAnsWrap" class="show-ans-wrap" style="display:none">
+            <button id="showAnsBtn" class="btn">顯示答案</button>
+        </div>
+        <div id="answerContent" class="answer-content"></div>
+        <div id="ratingWrap" class="rating-wrap">
+            <div class="rating-label"><strong>評估此題難度</strong> -- 系統將依 SM-2 間隔重複算法安排下次複習時間</div>
+            <div class="rating-row">
+                <button class="r-btn r-again" data-q="1"><span class="r-icon">🔴</span><span class="r-text">再學</span><span class="r-hint" id="hint-1">重學</span></button>
+                <button class="r-btn r-hard"  data-q="3"><span class="r-icon">🟠</span><span class="r-text">困難</span><span class="r-hint" id="hint-3">--</span></button>
+                <button class="r-btn r-good"  data-q="4"><span class="r-icon">🟢</span><span class="r-text">良好</span><span class="r-hint" id="hint-4">--</span></button>
+                <button class="r-btn r-easy"  data-q="5"><span class="r-icon">⭐</span><span class="r-text">容易</span><span class="r-hint" id="hint-5">--</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="resetModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">確定要重設？</div>
+        <p style="text-align:center;margin-bottom:.5rem">這將清除所有 SM-2 學習進度（間隔、複習次數、難度係數），此操作<strong>無法撤銷</strong>。</p>
+        <div class="modal-buttons"><button id="confirmResetBtn" class="btn btn-err">確定重設</button><button id="cancelResetBtn" class="btn">取消</button></div>
+    </div>
+</div>
+
+<div id="allModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">全部題目</div>
+        <div class="modal-search-row">
+            <div class="modal-search-group"><div class="modal-search-label">🔍 題目關鍵字</div><input type="text" id="allQSearch" class="modal-search" placeholder="搜尋題目…"></div>
+            <div class="modal-search-group"><div class="modal-search-label">🔍 答案關鍵字</div><input type="text" id="allASearch" class="modal-search" placeholder="搜尋答案…"></div>
+        </div>
+        <div id="allCount2" class="q-count ca"></div>
+        <div id="allList" class="question-list"></div>
+        <div class="modal-buttons"><button id="closeAllBtn" class="btn">關閉</button></div>
+    </div>
+</div>
+
+<div id="dueModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">今日待學題目</div>
+        <div class="modal-search-row">
+            <div class="modal-search-group"><div class="modal-search-label">🔍 題目關鍵字</div><input type="text" id="dueQSearch" class="modal-search" placeholder="搜尋題目…"></div>
+            <div class="modal-search-group"><div class="modal-search-label">🔍 答案關鍵字</div><input type="text" id="dueASearch" class="modal-search" placeholder="搜尋答案…"></div>
+        </div>
+        <div id="dueCount2" class="q-count cd"></div>
+        <div id="dueList" class="question-list"></div>
+        <div class="modal-buttons"><button id="closeDueBtn" class="btn">關閉</button></div>
+    </div>
+</div>
+
+<div id="mastModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title">已掌握題目</div>
+        <div class="modal-search-row">
+            <div class="modal-search-group"><div class="modal-search-label">🔍 題目關鍵字</div><input type="text" id="mastQSearch" class="modal-search" placeholder="搜尋題目…"></div>
+            <div class="modal-search-group"><div class="modal-search-label">🔍 答案關鍵字</div><input type="text" id="mastASearch" class="modal-search" placeholder="搜尋答案…"></div>
+        </div>
+        <div id="mastCount2" class="q-count cm"></div>
+        <div id="mastList" class="question-list"></div>
+        <div class="modal-buttons"><button id="closeMastBtn" class="btn">關閉</button></div>
+    </div>
+</div>
+
+<script>
+var qaData=[
+  {
+    "question": "AN-CP1 / RE-CP1",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061208-CP1-s.jpeg\" alt=\"CP1-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CP1 / LA-CP1",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061213-CP1-f.jpeg\" alt=\"CP1-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CP1 / ER-CP1",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061217-CP1-h.jpeg\" alt=\"CP1-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-CP2 / RE-CP2",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061258-CP2-s.jpeg\" alt=\"CP2-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CP2 / LA-CP2",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061201-CP2-f.jpeg\" alt=\"CP2-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CP2 / ER-CP2",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061205-CP2-h.jpeg\" alt=\"CP2-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-CP3 / RE-CP3",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061239-CP3-s.jpeg\" alt=\"CP3-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CP3 / LA-CP3",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061243-CP3-f.jpeg\" alt=\"CP3-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CP3 / ER-CP3",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061247-CP3-h.jpeg\" alt=\"CP3-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-CL / RE-CL",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061245-CL-s.jpeg\" alt=\"CL-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CL / LA-CL",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061248-CL-f.jpeg\" alt=\"CL-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CL / ER-CL",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061252-CL-h.jpeg\" alt=\"CL-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-TH / RE-TH",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061248-TH-s.jpeg\" alt=\"TH-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-TH / LA-TH",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061252-TH-f.jpeg\" alt=\"TH-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-TH / ER-TH",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061255-TH-h.jpeg\" alt=\"TH-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-LU / RE-LU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061258-LU-s.jpeg\" alt=\"LU-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-LU / LA-LU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061202-LU-f.jpeg\" alt=\"LU-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-LU / ER-LU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061205-LU-h.jpeg\" alt=\"LU-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-PV / RE-PV",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061202-PV-a.jpeg\" alt=\"PV-a\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-PV / LA-PV",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061206-PV-f.jpeg\" alt=\"PV-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-PV / ER-PV",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061210-PV-h.jpeg\" alt=\"PV-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-CX / RE-CX",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061209-CX-s.jpeg\" alt=\"CX-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CX / LA-CX",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061213-CX-f.jpeg\" alt=\"CX-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CX / ER-CX",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061217-CX-h.jpeg\" alt=\"CX-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-GE / RE-GE",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061211-GE-a.jpeg\" alt=\"GE-a\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-GE / LA-GE",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061215-GE-f.jpeg\" alt=\"GE-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-GE / ER-GE",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061219-GE-h.jpeg\" alt=\"GE-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-TA / RE-TA",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061213-TA-s.jpeg\" alt=\"TA-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-TA / LA-TA",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061216-TA-f.jpeg\" alt=\"TA-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-TA / ER-TA",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061220-TA-h.jpeg\" alt=\"TA-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-PE / RE-PE",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061207-PE-s.jpeg\" alt=\"PE-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-PE / LA-PE",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061212-PE-f.jpeg\" alt=\"PE-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-PE / ER-PE",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061216-PE-h.jpeg\" alt=\"PE-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-SC / RE-SC",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061214-SC-s.jpeg\" alt=\"SC-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-SC / LA-SC",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061218-SC-f.jpeg\" alt=\"SC-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-SC / ER-SC",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061223-SC-h.jpeg\" alt=\"SC-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-HU / RE-HU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061223-HU-s.jpeg\" alt=\"HU-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-HU / LA-HU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061227-HU-f.jpeg\" alt=\"HU-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-HU / ER-HU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061231-HU-h.jpeg\" alt=\"HU-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-CU / RE-CU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061234-CU-s.jpeg\" alt=\"CU-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CU / LA-CU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061238-CU-f.jpeg\" alt=\"CU-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CU / ER-CU",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061242-CU-h.jpeg\" alt=\"CU-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-CA / RE-CA",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061242-CA-s.jpeg\" alt=\"CA-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-CA / LA-CA",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061245-CA-f.jpeg\" alt=\"CA-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-CA / ER-CA",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061250-CA-h.jpeg\" alt=\"CA-h\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "AN-DI / RE-DI",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061245-DI-s.jpeg\" alt=\"DI-s\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "ME-DI / LA-DI",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061248-DI-f.jpeg\" alt=\"DI-f\" /\u003E\u003C/p\u003E"
+  },
+  {
+    "question": "IR-DI / ER-DI",
+    "answer": "\u003Cp\u003E\u003Cimg src=\"https://github.com/piccture74/twpic/raw/master/images/20261214061253-DI-h.jpeg\" alt=\"DI-h\" /\u003E\u003C/p\u003E"
+  }
+];
+var srsData={};
+var filteredData=qaData.slice();
+var currentQ=null;
+var studyMode="srs";
+var answerVisible=false;
+var storageOk=false;
+var SRS_KEY="srs_"+"MoVe Quiz Card".replace(/\W/g,"_").slice(0,40);
+
+function pad2(n){return n<10?"0"+n:""+n;}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+function addDays(s,n){var d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+function ivText(days){
+  if(days<=0)return "重學";
+  if(days===1)return "1天";
+  if(days<7)return days+"天";
+  if(days<30)return Math.round(days/7)+"週";
+  return Math.round(days/30)+"月";
+}
+function stripHtml(s){return s.replace(/<[^>]*>/g,"");}
+function filterModalList(list,qSearch,aSearch){
+  return list.filter(function(item){
+    var qOk=!qSearch||item.question.toLowerCase().indexOf(qSearch.toLowerCase())!==-1;
+    var aOk=!aSearch||stripHtml(item.answer).toLowerCase().indexOf(aSearch.toLowerCase())!==-1;
+    return qOk&&aOk;
+  });
+}
+
+function chkStorage(){try{localStorage.setItem("_t","1");localStorage.removeItem("_t");storageOk=true;}catch(e){storageOk=false;}}
+function saveSrs(){if(!storageOk)return;try{localStorage.setItem(SRS_KEY,JSON.stringify(srsData));}catch(e){}}
+function loadSrs(){if(!storageOk)return;try{var d=localStorage.getItem(SRS_KEY);if(d)srsData=JSON.parse(d);}catch(e){srsData={};}}
+
+function getCard(q){
+  if(!srsData[q])srsData[q]={interval:0,reps:0,ef:2.5,nextReview:null,total:0};
+  return srsData[q];
+}
+function getStatus(q){
+  var c=getCard(q);
+  if(!c.nextReview)return "new";
+  if(c.interval>=21)return "mastered";
+  if(c.nextReview<=todayStr())return "due";
+  return "upcoming";
+}
+
+function sm2(card,quality){
+  var ef=card.ef||2.5, reps=card.reps||0, iv=card.interval||0;
+  var nef,niv,nreps;
+  if(quality<3){
+    nef=Math.max(1.3,ef-0.2); niv=1; nreps=0;
+  } else {
+    nef=Math.max(1.3,ef+(0.1-(5-quality)*(0.08+(5-quality)*0.02)));
+    nreps=reps+1;
+    if(reps===0){
+      niv=(quality===5?4:quality===4?2:1);
+    } else if(reps===1){
+      niv=(quality===5?Math.round(6*nef):quality===3?4:6);
+    } else {
+      niv=Math.round(iv*nef);
+      if(quality===3)niv=Math.max(1,Math.round(niv*0.7));
+      if(quality===5)niv=Math.round(niv*1.3);
+    }
+  }
+  return {interval:niv,reps:nreps,ef:nef};
+}
+function previewAll(q){
+  var c=getCard(q);
+  return {1:sm2(c,1).interval,3:sm2(c,3).interval,4:sm2(c,4).interval,5:sm2(c,5).interval};
+}
+function applyRating(q,quality){
+  var card=getCard(q);
+  var r=sm2(card,quality);
+  card.interval=r.interval; card.reps=r.reps; card.ef=r.ef;
+  card.nextReview=addDays(todayStr(),quality<3?0:r.interval);
+  card.total=(card.total||0)+1;
+  saveSrs();
+}
+
+function updateStats(){
+  var tot=filteredData.length,nw=0,due=0,mast=0;
+  filteredData.forEach(function(item){
+    var st=getStatus(item.question);
+    if(st==="new")nw++;
+    else if(st==="due")due++;
+    else if(st==="mastered")mast++;
+  });
+  document.getElementById("totalCount").textContent=tot;
+  document.getElementById("newCount").textContent=nw;
+  document.getElementById("dueCount").textContent=due;
+  document.getElementById("mastCount").textContent=mast;
+  document.getElementById("progBar").style.width=(tot>0?Math.round((mast/tot)*100):0)+"%";
+}
+
+function getPool(){
+  if(studyMode==="srs"){
+    var due=[],nw=[];
+    filteredData.forEach(function(item){
+      var st=getStatus(item.question);
+      if(st==="due")due.push(item);
+      else if(st==="new")nw.push(item);
+    });
+    return due.concat(nw);
+  }
+  return filteredData;
+}
+
+function hideAnswer(){
+  document.getElementById("answerContent").classList.remove("show");
+  document.getElementById("ratingWrap").classList.remove("show");
+  document.getElementById("showAnsBtn").textContent="顯示答案";
+  answerVisible=false;
+}
+function toggleAnswer(){
+  if(!currentQ)return;
+  if(answerVisible){hideAnswer();}
+  else{
+    document.getElementById("answerContent").classList.add("show");
+    document.getElementById("ratingWrap").classList.add("show");
+    document.getElementById("showAnsBtn").textContent="隱藏答案";
+    answerVisible=true;
+    updateHints(currentQ.question);
+  }
+}
+function updateHints(q){
+  var iv=previewAll(q);
+  document.getElementById("hint-1").textContent="重學";
+  document.getElementById("hint-3").textContent=ivText(iv[3]);
+  document.getElementById("hint-4").textContent=ivText(iv[4]);
+  document.getElementById("hint-5").textContent=ivText(iv[5]);
+}
+function onRating(quality){
+  if(!currentQ)return;
+  applyRating(currentQ.question,quality);
+  drawQuestion();
+}
+
+function setSrsInfo(q){
+  var el=document.getElementById("srsInfo");
+  if(!q){el.style.display="none";el.innerHTML="";return;}
+  var card=getCard(q); var st=getStatus(q);
+  var labels={"new":"🆕 新卡片","due":"📅 到期複習","upcoming":"✅ 排程中","mastered":"🏆 已掌握"};
+  var html='<span class="srs-badge st-'+st+'">'+labels[st]+'</span>';
+  if(st!=="new"){
+    html+='<span class="srs-meta">間隔 '+card.interval+'天&nbsp;·&nbsp;複習 '+card.total+'次&nbsp;·&nbsp;EF '+card.ef.toFixed(2)+'</span>';
+    if(card.nextReview)html+='<span class="srs-meta">下次複習：'+card.nextReview+'</span>';
+  } else {
+    html+='<span class="srs-meta">從未複習</span>';
+  }
+  if(studyMode==="srs"){
+    html+='<span class="srs-meta">（待學 '+getPool().length+' 題）</span>';
+  }
+  el.innerHTML=html; el.style.display="flex";
+}
+
+function drawQuestion(){
+  hideAnswer();
+  var pool=getPool();
+  if(pool.length===0){
+    var msg=studyMode==="srs"
+      ?"🎉 今日所有卡片已複習完畢！請明日再來，或切換「隨機練習」繼續練習。"
+      :"🎉 目前篩選範圍無符合題目。";
+    document.getElementById("question").innerHTML=msg;
+    document.getElementById("answerContent").innerHTML="";
+    document.getElementById("showAnsWrap").style.display="none";
+    setSrsInfo(null); currentQ=null; updateStats(); return;
+  }
+  var item;
+  if(studyMode==="srs"){
+    var dueOnly=pool.filter(function(i){return getStatus(i.question)==="due";});
+    var src=(dueOnly.length>0&&Math.random()<0.8)?dueOnly:pool;
+    item=src[Math.floor(Math.random()*src.length)];
+  } else {
+    item=pool[Math.floor(Math.random()*pool.length)];
+  }
+  currentQ=item;
+  document.getElementById("question").innerHTML=item.question;
+  document.getElementById("answerContent").innerHTML=item.answer;
+  document.getElementById("showAnsWrap").style.display="block";
+  setSrsInfo(item.question); updateStats();
+}
+
+function setMode(mode){
+  studyMode=mode;
+  document.getElementById("modeRndBtn").classList.toggle("active",mode==="random");
+  document.getElementById("modeSrsBtn").classList.toggle("active",mode==="srs");
+  updateStats();
+  drawQuestion();
+}
+
+function applyFilter(){
+  var pat=document.getElementById("filterInput").value;
+  if(!pat.trim()){filteredData=qaData.slice();updateStats();drawQuestion();return;}
+  try{var re=new RegExp(pat,"i");filteredData=qaData.filter(function(q){return re.test(q.question);});updateStats();drawQuestion();}catch(e){}
+}
+function clearFilter(){document.getElementById("filterInput").value="";filteredData=qaData.slice();updateStats();drawQuestion();}
+
+function doReset(){
+  srsData={};saveSrs();currentQ=null;
+  updateStats();
+  document.getElementById("resetModal").classList.remove("open");
+  drawQuestion();
+}
+
+function toggleModalQA(idx,type){
+  var ans=document.getElementById(type+"-ans-"+idx);
+  var btn=document.getElementById(type+"-btn-"+idx);
+  if(!ans||!btn)return;
+  var show=!ans.classList.contains("show");
+  ans.classList.toggle("show",show);
+  btn.textContent=show?"隱藏答案":"顯示答案";
+}
+function buildList(list,type){
+  if(!list.length)return'<div class="no-results">（無符合結果）</div>';
+  return list.map(function(item,i){
+    var c=getCard(item.question),st=getStatus(item.question);
+    var meta=st==="new"
+      ?"新卡片（從未複習）"
+      :("間隔 "+c.interval+"天 · EF "+c.ef.toFixed(2)+(c.nextReview?" · 下次 "+c.nextReview:""));
+    var cls="question-item"+(st==="mastered"?" is-mast":"");
+    return '<div class="'+cls+'">'
+      +'<div class="question-header">'
+      +'<div class="question-text">'+item.question+'<div class="srs-mini">'+meta+'</div></div>'
+      +'<button id="'+type+"-btn-"+i+'" class="btn btn-sm qa-tog" data-type="'+type+'" data-idx="'+i+'">顯示答案</button>'
+      +'</div>'
+      +'<div id="'+type+"-ans-"+i+'" class="question-answer">'+item.answer+'</div>'
+      +'</div>';
+  }).join("");
+}
+
+function renderAllModal(){
+  var q=document.getElementById("allQSearch").value;
+  var a=document.getElementById("allASearch").value;
+  var base=filteredData.slice();
+  var list=filterModalList(base,q,a);
+  var suffix=(q||a)?" / "+base.length:"";
+  document.getElementById("allCount2").textContent="全部題目（"+list.length+suffix+" 題）";
+  document.getElementById("allList").innerHTML=buildList(list,"all");
+}
+function showAllModal(){
+  document.getElementById("allQSearch").value="";
+  document.getElementById("allASearch").value="";
+  renderAllModal();
+  document.getElementById("allModal").classList.add("open");
+}
+function renderDueModal(){
+  var q=document.getElementById("dueQSearch").value;
+  var a=document.getElementById("dueASearch").value;
+  var base=filteredData.filter(function(item){var st=getStatus(item.question);return st==="due"||st==="new";});
+  var list=filterModalList(base,q,a);
+  var suffix=(q||a)?" / "+base.length:"";
+  document.getElementById("dueCount2").textContent="今日待學（"+list.length+suffix+" 題）";
+  document.getElementById("dueList").innerHTML=buildList(list,"due");
+}
+function showDueModal(){
+  document.getElementById("dueQSearch").value="";
+  document.getElementById("dueASearch").value="";
+  renderDueModal();
+  document.getElementById("dueModal").classList.add("open");
+}
+function renderMastModal(){
+  var q=document.getElementById("mastQSearch").value;
+  var a=document.getElementById("mastASearch").value;
+  var base=filteredData.filter(function(item){return getStatus(item.question)==="mastered";});
+  var list=filterModalList(base,q,a);
+  var suffix=(q||a)?" / "+base.length:"";
+  document.getElementById("mastCount2").textContent="已掌握（"+list.length+suffix+" 題）";
+  document.getElementById("mastList").innerHTML=buildList(list,"mast");
+}
+function showMastModal(){
+  document.getElementById("mastQSearch").value="";
+  document.getElementById("mastASearch").value="";
+  renderMastModal();
+  document.getElementById("mastModal").classList.add("open");
+}
+function setupModal(modal){
+  modal.addEventListener("click",function(e){
+    if(e.target===modal){modal.classList.remove("open");return;}
+    if(e.target.classList.contains("qa-tog"))
+      toggleModalQA(parseInt(e.target.getAttribute("data-idx"),10),e.target.getAttribute("data-type"));
+  });
+}
+
+chkStorage(); loadSrs(); updateStats();
+document.getElementById("showAnsBtn").addEventListener("click",toggleAnswer);
+var _rbs=document.querySelectorAll(".r-btn");
+for(var _ri=0;_ri<_rbs.length;_ri++){
+  (function(btn){
+    btn.addEventListener("click",function(){
+      onRating(parseInt(btn.getAttribute("data-q"),10));
+    });
+  })(_rbs[_ri]);
+}
+document.getElementById("modeRndBtn").addEventListener("click",function(){setMode("random");});
+document.getElementById("modeSrsBtn").addEventListener("click",function(){setMode("srs");});
+document.getElementById("resetBtn").addEventListener("click",function(){document.getElementById("resetModal").classList.add("open");});
+document.getElementById("confirmResetBtn").addEventListener("click",doReset);
+document.getElementById("cancelResetBtn").addEventListener("click",function(){document.getElementById("resetModal").classList.remove("open");});
+document.getElementById("showAllBtn").addEventListener("click",showAllModal);
+document.getElementById("showDueBtn").addEventListener("click",showDueModal);
+document.getElementById("showMastBtn").addEventListener("click",showMastModal);
+document.getElementById("closeAllBtn").addEventListener("click",function(){document.getElementById("allModal").classList.remove("open");});
+document.getElementById("closeDueBtn").addEventListener("click",function(){document.getElementById("dueModal").classList.remove("open");});
+document.getElementById("closeMastBtn").addEventListener("click",function(){document.getElementById("mastModal").classList.remove("open");});
+document.getElementById("allQSearch").addEventListener("input",renderAllModal);
+document.getElementById("allASearch").addEventListener("input",renderAllModal);
+document.getElementById("dueQSearch").addEventListener("input",renderDueModal);
+document.getElementById("dueASearch").addEventListener("input",renderDueModal);
+document.getElementById("mastQSearch").addEventListener("input",renderMastModal);
+document.getElementById("mastASearch").addEventListener("input",renderMastModal);
+document.getElementById("filterBtn").addEventListener("click",applyFilter);
+document.getElementById("clearFilterBtn").addEventListener("click",clearFilter);
+document.getElementById("filterInput").addEventListener("keydown",function(e){if(e.key==="Enter")applyFilter();});
+setupModal(document.getElementById("resetModal"));
+setupModal(document.getElementById("allModal"));
+setupModal(document.getElementById("dueModal"));
+setupModal(document.getElementById("mastModal"));
+try{
+  drawQuestion();
+}catch(e){
+  console.error("drawQuestion 失敗：", e);
+  var qEl=document.getElementById("question");
+  if(qEl) qEl.textContent="⚠️ 初始化失敗，請開啟瀏覽器 Console 查看錯誤："+e.message;
+}
+</script>
+</body>
+</html>
