@@ -30,7 +30,6 @@
         .point { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: none; cursor: pointer; touch-action: none; }
         .point.guided { background: #155e75; }
         .point::before { position: absolute; top: 50%; left: 50%; width: 70%; aspect-ratio: 1; max-height: 70%; border: 1px solid #3b3b3b; border-radius: 50%; background: #202020; content: ""; transform: translate(-50%, -50%); transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease; }
-        .point::after { position: absolute; top: 50%; left: 50%; width: 90%; aspect-ratio: 1; max-height: 90%; border: 2px solid #303030; border-radius: 50%; content: ""; pointer-events: none; transform: translate(-50%, -50%); transition: border-color 100ms ease, box-shadow 100ms ease; }
         .point-key, .gesture-preview { position: absolute; inset: 0; display: none; align-content: center; overflow-wrap: anywhere; color: #fff; font: 700 5px/1 "Courier New", monospace; pointer-events: none; text-align: center; text-shadow: 0 0 2px #000, 0 0 2px #000; }
         #sheet.show-point-keys .point-key { display: block; }
         .gesture-preview { color: #f8fafc; font-size: 6px; line-height: 1.1; }
@@ -39,27 +38,19 @@
         .point.palpation-grey::before { background: #6b7280; border-color: #9ca3af; box-shadow: 0 0 6px #9ca3af66; }
         .point.palpation-green::before { background: #22c55e; border-color: #16a34a; box-shadow: 0 0 6px #22c55e99; }
         .point.palpation-red::before { background: #ef4444; border-color: #dc2626; box-shadow: 0 0 6px #ef444499; }
-        .point.movement-yellow::after { border-color: #facc15; box-shadow: 0 0 5px #fde68a99; }
-        .point.movement-grey::after { border-color: #9ca3af; box-shadow: 0 0 5px #9ca3af66; }
-        .point.movement-green::after { border-color: #16a34a; box-shadow: 0 0 5px #22c55e99; }
-        .point.movement-red::after { border-color: #dc2626; box-shadow: 0 0 5px #ef444499; }
         .point-treatment-result { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: #101010; font: 700 clamp(7px, 1.8vw, 12px)/1 Arial, sans-serif; pointer-events: none; text-shadow: 0 1px 1px #ffffffaa; }
         .point.active::before { outline: 2px dashed #e5e7eb; outline-offset: 2px; }
-        .point.preview-red::before, .point.preview-red::after { outline-color: #f87171; } .point.preview-green::before, .point.preview-green::after { outline-color: #4ade80; } .point.preview-yellow::before, .point.preview-yellow::after { outline-color: #facc15; } .point.preview-grey::before, .point.preview-grey::after { outline-color: #9ca3af; }
-        .point.preview-clear::before, .point.preview-clear::after { opacity: .3; outline-color: #e5e7eb; }
+        .point.preview-red::before { outline-color: #f87171; } .point.preview-green::before { outline-color: #4ade80; } .point.preview-yellow::before { outline-color: #facc15; } .point.preview-grey::before { outline-color: #9ca3af; }
+        .point.preview-clear::before { opacity: .3; outline-color: #e5e7eb; }
         .gesture-overlay { position: fixed; inset: 0; z-index: 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 100ms ease, visibility 100ms step-end; }
         .gesture-overlay.visible { visibility: visible; opacity: 1; transition: opacity 100ms ease; }
         .gesture-point-name { position: fixed; top: 12dvh; left: 16px; right: 16px; z-index: 2; color: #fff; font: 700 clamp(28px, 10vw, 88px)/1 "Courier New", monospace; letter-spacing: 0; pointer-events: none; text-align: center; text-shadow: 0 2px 4px #000; }
-        .gesture-dot { position: absolute; top: 52%; left: 50%; width: min(72vw, 520px); aspect-ratio: 1; border: 10px solid #303030; border-radius: 50%; box-shadow: 0 0 16px #00000088; transform: translate(-50%, -50%); transition: border-color 100ms ease, box-shadow 100ms ease; }
+        .gesture-dot { position: absolute; top: 52%; left: 50%; width: min(72vw, 520px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
         .gesture-dot::before { position: absolute; inset: 12%; border: 5px solid #3b3b3b; border-radius: 50%; background: #202020; content: ""; transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease; }
         .gesture-overlay.palpation.yellow .gesture-dot::before { background: #fde68a; border-color: #facc15; box-shadow: 0 0 18px #fde68a99; }
         .gesture-overlay.palpation.grey .gesture-dot::before { background: #6b7280; border-color: #9ca3af; box-shadow: 0 0 18px #9ca3af66; }
         .gesture-overlay.palpation.green .gesture-dot::before { background: #22c55e; border-color: #16a34a; box-shadow: 0 0 18px #22c55e99; }
         .gesture-overlay.palpation.red .gesture-dot::before { background: #ef4444; border-color: #dc2626; box-shadow: 0 0 18px #ef444499; }
-        .gesture-overlay.movement.yellow .gesture-dot { border-color: #facc15; box-shadow: 0 0 18px #fde68a99; }
-        .gesture-overlay.movement.grey .gesture-dot { border-color: #9ca3af; box-shadow: 0 0 18px #9ca3af66; }
-        .gesture-overlay.movement.green .gesture-dot { border-color: #16a34a; box-shadow: 0 0 18px #22c55e99; }
-        .gesture-overlay.movement.red .gesture-dot { border-color: #dc2626; box-shadow: 0 0 18px #ef444499; }
         .merged-me .point::before { width: 35%; }
         .clear-button { width: calc(100% - 4px); height: calc(100% - 4px); border: 1px solid #575757; border-radius: 3px; background: #272727; color: #f3f4f6; cursor: pointer; font: 700 clamp(16px, 3.5vw, 22px) Arial, sans-serif; line-height: 1; }
         .state-dialog { width: min(320px, calc(100vw - 32px)); border: 1px solid #737373; border-radius: 5px; background: #1c1c1c; color: #f3f4f6; padding: 18px; }
@@ -865,16 +856,15 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         function applyPalpationSequenceMark(locationKey) { const isSelectedForPalpation = loadPalpationSequence().has(locationKey); document.querySelectorAll('.column-label[data-location-key]').forEach(label => { if (label.dataset.locationKey === locationKey) label.classList.toggle('location-marked', isSelectedForPalpation); }); }
         function bindPalpationSequenceLabel(label, header) { label.dataset.locationKey = header; applyPalpationSequenceMark(header); label.addEventListener('click', () => { const palpationSequence = loadPalpationSequence(); palpationSequence.has(header) ? palpationSequence.delete(header) : palpationSequence.add(header); updateCurrentTreatment({ locationMarks: [...palpationSequence] }); applyPalpationSequenceMark(header); }); }
         function treatmentResultMark(value) { return ({ '+++': '+3', '++': '+2', '+': '+1', NC: 'NC', X: 'X', '-': '-1', '--': '-2', '---': '-3' })[value] || ''; }
-        function applyVisual(point, palpation = point.dataset.palpation, movement = point.dataset.movement, treated = point.dataset.treated || '') {
-            point.classList.remove('palpation-grey', 'palpation-yellow', 'palpation-green', 'palpation-red', 'movement-grey', 'movement-yellow', 'movement-green', 'movement-red');
+        function applyVisual(point, palpation = point.dataset.palpation, treated = point.dataset.treated || '') {
+            point.classList.remove('palpation-grey', 'palpation-yellow', 'palpation-green', 'palpation-red');
             if (palpation !== 'clear') point.classList.add(`palpation-${palpation}`);
-            if (movement !== 'clear') point.classList.add(`movement-${movement}`);
             point.dataset.treated = palpation !== 'clear' ? treated : '';
             point.querySelector('.point-treatment-result').textContent = treatmentResultMark(point.dataset.treated);
         }
         function serializeState() {
             const levels = { grey: 0, yellow: 1, green: 2, red: 3 };
-            return Object.fromEntries([...document.querySelectorAll('.point')].filter(point => point.dataset.palpation !== 'clear' || point.dataset.movement !== 'clear' || point.dataset.treated).map(point => [point.dataset.key, { palpation: point.dataset.palpation === 'clear' ? null : levels[point.dataset.palpation], movement: point.dataset.movement === 'clear' ? null : levels[point.dataset.movement], treated: point.dataset.treated || null }]));
+            return Object.fromEntries([...document.querySelectorAll('.point')].filter(point => point.dataset.palpation !== 'clear' || point.dataset.treated).map(point => [point.dataset.key, { palpation: point.dataset.palpation === 'clear' ? null : levels[point.dataset.palpation], treated: point.dataset.treated || null }]));
         }
         function saveState() { updateCurrentTreatment({ points: serializeState() }); }
         function loadBodyHistory() { return currentTreatment().painHistory || {}; }
@@ -1002,31 +992,25 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         function restoreState(saved) {
             if (!saved || typeof saved !== 'object') throw new Error('Expected a point map JSON object.');
             document.querySelectorAll('.point').forEach(point => {
-                point.dataset.palpation = 'clear'; point.dataset.movement = 'clear';
+                point.dataset.palpation = 'clear';
                 const value = saved[point.dataset.key];
                 if (value) {
                     const states = ['grey', 'yellow', 'green', 'red'];
-                    point.dataset.palpation = states[Number.isInteger(value.palpation) ? value.palpation : value.level] || 'clear';
-                    point.dataset.movement = states[value.movement] || 'clear';
-                    applyVisual(point, point.dataset.palpation, point.dataset.movement, typeof value.treated === 'string' && treatmentResultValues.includes(value.treated) ? value.treated : value.treated ? 'X' : '');
+                    const palpationLevel = Number.isInteger(value.palpation) ? value.palpation : value.level;
+                    point.dataset.palpation = states[palpationLevel] || states[value.movement] || 'clear';
+                    applyVisual(point, point.dataset.palpation, typeof value.treated === 'string' && treatmentResultValues.includes(value.treated) ? value.treated : value.treated ? 'X' : '');
                 } else applyVisual(point);
             });
             refreshGuide(); saveState();
         }
         function loadState() { restoreState(currentTreatment().points || {}); }
-        function updatePoint(point, check, state) {
-            if (check === 'both') {
-                point.dataset.palpation = state;
-                point.dataset.movement = state;
-                point.dataset.treated = '';
-            } else {
-                point.dataset[check] = state;
-                if (check === 'palpation' && state === 'clear') point.dataset.treated = '';
-            }
+        function updatePoint(point, state) {
+            point.dataset.palpation = state;
+            point.dataset.treated = '';
             applyVisual(point); saveState(); refreshGuide();
         }
         function showGestureOverlay(point, result) {
-            gestureOverlay.className = `gesture-overlay visible ${result?.check || ''} ${result?.state || ''}`;
+            gestureOverlay.className = `gesture-overlay visible palpation ${result?.state || ''}`;
             gesturePointName.textContent = point.dataset.key;
         }
         function hideGestureOverlay() { gestureOverlay.className = 'gesture-overlay'; gesturePointName.textContent = ''; }
@@ -1139,15 +1123,15 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             return button;
         }
         function renderPoint(cell, rowName, header, columnIndex, isMergedMe) {
-            const point = document.createElement('button'); point.type = 'button'; point.className = 'point'; point.dataset.key = pointKey(rowName, header, columnIndex, isMergedMe); point.dataset.columnIndex = columnIndex; point.dataset.palpation = 'clear'; point.dataset.movement = 'clear'; point.setAttribute('aria-label', `${rowName} ${header}`);
+            const point = document.createElement('button'); point.type = 'button'; point.className = 'point'; point.dataset.key = pointKey(rowName, header, columnIndex, isMergedMe); point.dataset.columnIndex = columnIndex; point.dataset.palpation = 'clear'; point.setAttribute('aria-label', `${rowName} ${header}`);
             const key = document.createElement('span'); key.className = 'point-key'; key.textContent = point.dataset.key; const resultMark = document.createElement('span'); resultMark.className = 'point-treatment-result'; const gesture = document.createElement('span'); gesture.className = 'gesture-preview'; point.append(key, resultMark, gesture);
             let startX; let startY; let pointerId; let preview; let wasTreated;
-            const clearPreview = () => { preview = undefined; pointerId = undefined; gesture.textContent = ''; point.classList.remove('active', 'preview-red', 'preview-green', 'preview-yellow', 'preview-grey', 'preview-clear'); applyVisual(point, point.dataset.palpation, point.dataset.movement, wasTreated); };
-            const swipe = (x, y) => { if (Math.hypot(x, y) < 12) return undefined; const angle = Math.atan2(-y, Math.abs(x)) * 180 / Math.PI; const check = angle < -72 ? 'both' : x >= 0 ? 'palpation' : 'movement'; const state = angle >= 60 ? 'red' : angle >= 30 ? 'green' : angle >= 0 ? 'yellow' : angle >= -36 ? 'grey' : 'clear'; return { check, state }; };
-            const previewGesture = result => { const id = result ? `${result.check}-${result.state}` : ''; if (id === preview) return; preview = id; showGestureOverlay(point, result); point.classList.remove('preview-red', 'preview-green', 'preview-yellow', 'preview-grey', 'preview-clear'); if (!result) { applyVisual(point, point.dataset.palpation, point.dataset.movement, wasTreated); return; } point.classList.add(`preview-${result.state}`); applyVisual(point, result.check === 'movement' ? point.dataset.palpation : result.state, result.check === 'palpation' ? point.dataset.movement : result.state, wasTreated); };
+            const clearPreview = () => { preview = undefined; pointerId = undefined; gesture.textContent = ''; point.classList.remove('active', 'preview-red', 'preview-green', 'preview-yellow', 'preview-grey', 'preview-clear'); applyVisual(point, point.dataset.palpation, wasTreated); };
+            const swipe = (x, y) => { if (Math.hypot(x, y) < 12) return undefined; const angle = Math.atan2(-y, Math.abs(x)) * 180 / Math.PI; return { state: angle >= 60 ? 'red' : angle >= 30 ? 'green' : angle >= 0 ? 'yellow' : angle >= -36 ? 'grey' : 'clear' }; };
+            const previewGesture = result => { const id = result?.state || ''; if (id === preview) return; preview = id; showGestureOverlay(point, result); point.classList.remove('preview-red', 'preview-green', 'preview-yellow', 'preview-grey', 'preview-clear'); if (!result) { applyVisual(point, point.dataset.palpation, wasTreated); return; } point.classList.add(`preview-${result.state}`); applyVisual(point, result.state, wasTreated); };
             point.addEventListener('pointerdown', event => { startX = event.clientX; startY = event.clientY; pointerId = event.pointerId; wasTreated = point.dataset.treated; point.classList.add('active'); showGestureOverlay(point); point.setPointerCapture(pointerId); });
             point.addEventListener('pointermove', event => { if (event.pointerId === pointerId) previewGesture(swipe(event.clientX - startX, event.clientY - startY)); });
-            point.addEventListener('pointerup', event => { if (event.pointerId !== pointerId) return; const result = swipe(event.clientX - startX, event.clientY - startY); if (result) { updatePoint(point, result.check, result.state); clearPreview(); } else { clearPreview(); if (point.dataset.palpation !== 'clear') openTreatmentResultDialog(point); } hideGestureOverlay(); });
+            point.addEventListener('pointerup', event => { if (event.pointerId !== pointerId) return; const result = swipe(event.clientX - startX, event.clientY - startY); if (result) { updatePoint(point, result.state); clearPreview(); } else { clearPreview(); if (point.dataset.palpation !== 'clear') openTreatmentResultDialog(point); } hideGestureOverlay(); });
             point.addEventListener('pointercancel', () => { clearPreview(); hideGestureOverlay(); });
             point.addEventListener('lostpointercapture', event => { if (event.pointerId === pointerId) { clearPreview(); hideGestureOverlay(); } });
             point.addEventListener('contextmenu', event => event.preventDefault());

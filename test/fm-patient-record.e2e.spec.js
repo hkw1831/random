@@ -110,6 +110,33 @@ test('marks a point, records its treatment result, and restores it after reload'
     await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('+2');
 });
 
+test('left and right swipes mark the same palpation state without an outer circle', async ({ page }) => {
+    await createPatient(page);
+    const swipePoint = async (key, deltaX) => {
+        const point = page.locator(`.point[data-key="${key}"]`);
+        const box = await point.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2 + deltaX, box.y + box.height / 2 - 28);
+        await page.mouse.up();
+        await expect(point).toHaveClass(/palpation-green/);
+    };
+
+    await swipePoint('an-cp1-lt', 28);
+    await swipePoint('an-cp1-rt', -28);
+
+    const result = await page.evaluate(() => {
+        const point = document.querySelector('.point[data-key="an-cp1-lt"]');
+        const saved = JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].points;
+        return {
+            outerCircle: getComputedStyle(point, '::after').content,
+            movement: saved['an-cp1-lt'].movement
+        };
+    });
+    expect(result.outerCircle).toBe('none');
+    expect(result.movement).toBeUndefined();
+});
+
 test('clearing a point also removes its saved treatment result', async ({ page }) => {
     await createPatient(page);
     const key = 'an-cp1-lt';
