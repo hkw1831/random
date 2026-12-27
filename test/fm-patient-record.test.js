@@ -190,6 +190,35 @@ test('FMMD and FMID render the same logical point-key set', () => {
     assert.deepEqual(new Set(allVisibleKeys('FMMD')), new Set(allVisibleKeys('FMID')));
 });
 
+test('position and hand fields are boilerplated for every rendered point', () => {
+    const block = sourceBlock('const pointFields = ', '        function pointFieldValue');
+    const pointFields = eval(`(${block.replace(/^const pointFields = /, '').trim().replace(/;$/, '')})`);
+    const renderedKeys = new Set(allVisibleKeys('FMMD'));
+
+    assert.equal(Object.keys(pointFields).length, renderedKeys.size);
+    renderedKeys.forEach(key => {
+        assert.ok(pointFields[key], `Missing point fields for ${key}`);
+        assert.equal(typeof pointFields[key].position, 'string');
+        assert.equal(typeof pointFields[key].hand, 'string');
+    });
+});
+
+test('PSDC fields are boilerplated for every top and bottom column', () => {
+    const block = sourceBlock('const psdc = ', '        const balanceRules = ');
+    const psdc = eval(`(${block.replace(/^const psdc = /, '').trim().replace(/;$/, '')})`);
+
+    for (const name of ['FMMD', 'FMID']) {
+        parseLayout(name).headers.forEach(header => {
+            ['top', 'bottom'].forEach(edge => {
+                assert.ok(psdc[edge][header], `Missing ${edge} PSDC for ${header} in ${name}`);
+                assert.equal(typeof psdc[edge][header].name, 'string');
+                assert.ok(Array.isArray(psdc[edge][header].long));
+                assert.ok(Array.isArray(psdc[edge][header].hori));
+            });
+        });
+    }
+});
+
 test('balance rules only define and reference rendered point keys', () => {
     const renderedKeys = new Set(allVisibleKeys('FMMD'));
     const balanceRules = loadBalanceRules();
