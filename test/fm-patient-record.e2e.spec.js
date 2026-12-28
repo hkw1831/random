@@ -209,6 +209,8 @@ test('PSDC horizontal point scores update gradients and toggle debug totals', as
     await page.evaluate(() => {
         psdc.top['L|AN'].hori = ['an-cp1-lt'];
         psdc.top['R|AN'].hori = ['an-cp1-rt'];
+        psdc.top['L|AN'].long = ['an-cp1-lt'];
+        psdc.top['R|AN'].long = [];
         applyPsdcScores();
     });
 
@@ -225,6 +227,7 @@ test('PSDC horizontal point scores update gradients and toggle debug totals', as
     await leftLabel.click();
     await expect(page.locator('#gesture-point-name')).toHaveText('p-s-lt · 6');
     await expect(page.locator('.point[data-key="an-cp1-lt"]')).toHaveClass(/guided/);
+    await expect(page.locator('.point[data-key="an-cp1-rt"]')).not.toHaveClass(/guided/);
 
     await leftLabel.click();
     await expect(leftLabel).not.toHaveClass(/location-marked/);

@@ -717,7 +717,7 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         function applyPalpationSequenceMark(locationKey) { const selections = loadPalpationSequence(); const isSelectedForPalpation = selections.has(locationKey); document.querySelectorAll('.column-label[data-location-key]').forEach(label => { if (label.dataset.locationKey === locationKey) label.classList.toggle('location-marked', isSelectedForPalpation); }); }
         function columnLabelKeys(label) {
             const config = psdc[label.dataset.edge]?.[headers[Number(label.dataset.columnIndex)]];
-            return [...new Set([...(config?.long || []), ...(config?.hori || [])])];
+            return [...new Set(config?.long || [])];
         }
         function psdcScore(label, previewPoint, previewState) {
             const config = psdc[label.dataset.edge]?.[headers[Number(label.dataset.columnIndex)]];
@@ -736,7 +736,7 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
                 label.style.removeProperty('background');
                 if (score > 0 && highestScore > 0) {
                     const hue = 220 - Math.round((score / highestScore) * 220);
-                    label.style.background = `linear-gradient(to bottom, hsl(${hue} 78% 38% / .72), hsl(${hue} 78% 24% / .88))`;
+                    label.style.background = `linear-gradient(to bottom, hsl(${hue} 85% 44% / .9), hsl(${hue} 85% 28% / .95))`;
                 }
             });
         }
