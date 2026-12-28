@@ -64,19 +64,6 @@ async function switchLayout(page, layout) {
     await expect(page).toHaveURL(new RegExp(`#${layout}$`));
 }
 
-async function setBodyHistory(page, rowName, side, type, ageIndex) {
-    const label = page.locator(`.row-label[data-row-name="${rowName}"]:not(.row-label-right)`);
-    const box = await label.boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 20);
-    await expect(page.locator('#history-dialog')).toHaveAttribute('open', '');
-    const target = page.locator(`button[data-history-side="${side}"][data-history-type="${type}"][data-history-age="${ageIndex}"]`);
-    const targetBox = await target.boundingBox();
-    await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2);
-    await page.mouse.up();
-}
-
 test('creates a patient, saves details, and keeps visits separate', async ({ page }) => {
     await createPatient(page);
     await page.locator('.patient-details-button').click();
@@ -302,38 +289,42 @@ test('clearing a point also removes its saved treatment result', async ({ page }
     expect(savedPoints[key]).toEqual({ palpation: null, treated: null, position: 'U', hand: 'F' });
 });
 
-test('stores body-history selections and clears individual history', async ({ page }) => {
+test('row-side labels do nothing when clicked or dragged', async ({ page }) => {
     await createPatient(page);
-    await setBodyHistory(page, 'CP1', 'BI', 'SiPa', 3);
-    await expect(page.locator('.row-label[data-row-name="CP1"]').first()).toHaveClass(/history-marked/);
-
-    await page.reload();
-    let history = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].painHistory);
-    expect(history['anterior:CP1']).toEqual({ type: 'SiPa', side: 'BI', age: '1y' });
-
     const label = page.locator('.row-label[data-row-name="CP1"]:not(.row-label-right)');
     const box = await label.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 20);
-    const clearButton = page.locator('#clear-body-history');
-    const clearBox = await clearButton.boundingBox();
-    await page.mouse.move(clearBox.x + clearBox.width / 2, clearBox.y + clearBox.height / 2);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 30);
     await page.mouse.up();
-    history = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].painHistory);
-    expect(history['anterior:CP1']).toBeUndefined();
+    await expect(page.locator('#history-dialog')).toHaveCount(0);
+    const history = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].painHistory || {});
+    expect(history).toEqual({});
 });
 
-test('clears all saved body-history markers', async ({ page }) => {
+test('combined history text drives multiple segment highlights and persists', async ({ page }) => {
     await createPatient(page);
-    await setBodyHistory(page, 'CP1', 'LT', 'SiPa', 0);
-    await setBodyHistory(page, 'CP2', 'RT', 'PaConc', 1);
-    await expect(page.locator('.row-label.history-marked')).toHaveCount(2);
+    await page.evaluate(() => {
+        segmentRules.left.CP1[0].matchingPattern = [['SiPa:', 'neck'], ['unused', 'pattern']];
+        segmentRules.left.CP1[1].matchingPattern = [['AN', 'CL']];
+        savePatientDetails();
+    });
+    await page.locator('.patient-details-button').click();
+    await page.locator('#history').fill('SiPa: neck\\nAN CL');
+    await page.locator('#close-patient-details').click();
 
-    await page.evaluate(() => clearAllBodyHistory());
-    await expect(page.locator('.row-label.history-marked')).toHaveCount(0);
-    const history = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].painHistory);
-    expect(history).toEqual({});
+    const label = page.locator('.row-label[data-row-name="CP1"]:not(.row-label-right)');
+    await expect(label).toHaveCSS('background-color', 'rgb(14, 165, 233)');
+    await page.reload();
+    await page.evaluate(() => {
+        segmentRules.left.CP1[0].matchingPattern = [['SiPa:', 'neck'], ['unused', 'pattern']];
+        segmentRules.left.CP1[1].matchingPattern = [['AN', 'CL']];
+        applySegmentHighlights(document.querySelector('.row-label[data-row-name=\"CP1\"]:not(.row-label-right)'));
+    });
+    await expect(label).toHaveCSS('background-color', 'rgb(14, 165, 233)');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].patientDetails);
+    expect(stored.history).toBe('SiPa: neck\\nAN CL');
+    expect(stored.trauma).toBeUndefined();
 });
 
 test('saves and safely renders overall treatment comments', async ({ page }) => {
@@ -546,7 +537,6 @@ test('exposes labeled controls and reachable keyboard focus', async ({ page }) =
     await expect(page.locator('#patient-search')).toHaveAttribute('aria-label', 'Patient name');
     await expect(page.locator('#create-patient')).toHaveAttribute('aria-label', 'Create patient');
     await expect(page.locator('#guide-dialog')).toHaveAttribute('aria-labelledby', 'guide-dialog-title');
-    await expect(page.locator('#history-dialog')).toHaveAttribute('aria-labelledby', 'history-dialog-title');
 
     await page.locator('#patient-search').focus();
     await page.keyboard.press('Tab');

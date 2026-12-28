@@ -115,7 +115,7 @@ function loadNormalizers() {
     const document = {
         querySelectorAll: () => [
             { id: 'patient_name' }, { id: 'patient_age_gender' }, { id: 'record_date' },
-            { id: 'occupation' }, { id: 'sport_frequency' }, { id: 'history' }, { id: 'trauma' }
+            { id: 'occupation' }, { id: 'sport_frequency' }, { id: 'history' }
         ]
     };
 
@@ -212,6 +212,23 @@ test('PSDC fields are boilerplated for every top and bottom column', () => {
             });
         });
     }
+});
+
+test('segment match rules are boilerplated for every row and edge', () => {
+    const block = sourceBlock('const segmentRules = ', '        const psdc = ');
+    const segmentRules = eval(`(${block.replace(/^const segmentRules = /, '').trim().replace(/;$/, '')})`);
+    const rowNames = parseLayout('FMMD').rows.map(row => row[0]);
+
+    ['left', 'right'].forEach(edge => rowNames.forEach(rowName => {
+        assert.equal(segmentRules[edge][rowName].length, 2);
+        segmentRules[edge][rowName].forEach(rule => {
+            assert.equal(typeof rule.name, 'string');
+            assert.ok(Array.isArray(rule.matchingPattern));
+            assert.equal(rule.matchingPattern.length, 2);
+            rule.matchingPattern.forEach(group => assert.ok(Array.isArray(group)));
+            assert.match(rule.color, /^#[0-9a-f]{6}$/i);
+        });
+    }));
 });
 
 test('PSDC balancing accepts ratios from 1:1 through 3:1 in either direction', () => {
