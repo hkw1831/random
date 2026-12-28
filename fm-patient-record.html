@@ -373,7 +373,7 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         const segmentRules = {
         left: {
             CP1: [
-                { name: 'cp1-hypo-lt', matchingPattern: [['^SiPa', ' cp1 ', ' lt '], ['^SiPa', ' cp1 ', ' bi ']], color: '#0ea5e9' },
+                { name: 'cp1-hypo-lt', matchingPattern: [['^SiPa', ' cp1( |$)', ' lt( |$)'], ['^SiPa', ' cp1( |$)', ' bi( |$)']], color: '#0ea5e9' },
                 { name: 'CP1-hori-lt', matchingPattern: [['^pc', ' cp1 ', ' lt '], ['^pp', ' cp1 ', ' bi ']['^f', ' cp1 ', ' lt '], ['^s', ' cp1 ', ' bi ']['^t', ' cp1 ', ' lt '], ['^o', ' cp1 ', ' bi ']['^id', ' cp1 ', ' lt ']], color: '#64748b' }
             ],
             CP2: [
@@ -1375,10 +1375,10 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             're-la-pe2-rt': { position: 'L', hand: 'K' },
             're-la-pe3-lt': { position: 'R', hand: 'K' },
             're-la-pe3-rt': { position: 'L', hand: 'K' },
-            're-la-sc1-lt': { position: '', hand: '' },
-            're-la-sc1-rt': { position: '', hand: '' },
-            're-la-sc2-lt': { position: '', hand: '' },
-            're-la-sc2-rt': { position: '', hand: '' },
+            're-la-sc1-lt': { position: 'T', hand: 'K' },
+            're-la-sc1-rt': { position: 'T', hand: 'K' },
+            're-la-sc2-lt': { position: 'T', hand: 'K' },
+            're-la-sc2-rt': { position: 'T', hand: 'K' },
             're-la-hu-lt': { position: '', hand: '' },
             're-la-hu-rt': { position: '', hand: '' },
             're-la-cu1-lt': { position: '', hand: '' },
