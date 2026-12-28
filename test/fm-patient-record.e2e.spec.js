@@ -168,7 +168,7 @@ test('top and bottom column labels have independent names and guides', async ({ 
     await expect(topLabel).toHaveClass(/location-marked/);
     await expect(page.locator('#gesture-point-name')).toHaveText('p-s-lt · 0');
     await expect(page.locator('.point[data-key="an-cp1-lt"]')).toHaveClass(/guided/);
-    await expect(page.locator('.point[data-key="an-cp1-rt"]')).not.toHaveClass(/guided/);
+    await expect(page.locator('.point[data-key="an-cp1-rt"]')).toHaveClass(/guided/);
     await expect(bottomLabel).not.toHaveClass(/location-marked/);
 
     await bottomLabel.click();

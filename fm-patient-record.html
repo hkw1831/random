@@ -624,287 +624,166 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             ]
         }
     };
-        const psdc = {
-            top: {
-                'L|AN': { name: 'p-s-lt', long: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
+        const psdcSagittalPoints = ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt',
+                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt',
+                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt',
                                                  'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
                                                  'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
                                                  'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
                                                  'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
+                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt',
                                                  'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
                                                  'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
                                                  'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
+                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt',
                                                  'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
                                                  'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
                                                  'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
                                                  'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          hori: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          balancingRules: [ { name: 'UL LT',
-                                                             a: ['an-sc-lt', 'an-hu-lt', 'an-cu-lt','an-ca-lt', 'an-di-lt'],
-                                                             b: ['re-sc-lt', 're-hu-lt', 're-cu-lt','re-ca-lt', 're-di-lt']
-                                                            },
-                                                            { name: 'UL RT',
-                                                             a: ['an-sc-rt', 'an-hu-rt', 'an-cu-rt','an-ca-rt', 'an-di-rt'],
-                                                             b: ['re-sc-rt', 're-hu-rt', 're-cu-rt','re-ca-rt', 're-di-rt']
-                                                            },
-                                                            { name: 'LL LT',
-                                                             a: ['an-cx-lt', 'an-ge-lt', 'an-ta-lt','an-pe-lt'],
-                                                             b: ['re-cx-lt', 're-ge-lt', 're-ta-lt','re-pe-lt']
-                                                            },
-                                                            { name: 'LL RT',
-                                                             a: ['an-cx-rt', 'an-ge-rt', 'an-ta-rt','an-pe-rt'],
-                                                             b: ['re-cx-rt', 're-ge-rt', 're-ta-rt','re-pe-rt']
-                                                            },
-                                                            { name: 'T',
-                                                             a: ['an-cp1-lt', 'an-cp1-rt', 'an-cp2-lt', 'an-cp2-rt', 'an-cp3-lt', 'an-cp3-rt', 'an-cl-lt', 'an-cl-rt', 'an-th-lt', 'an-th-rt', 'an-lu-lt', 'an-lu-rt', 'an-pv-lt', 'an-pv-rt', 'an-cx-lt', 'an-cx-rt', 'an-sc-lt', 'an-sc-rt'],
-                                                             b: ['re-cp1-lt', 're-cp1-rt', 're-cp2-lt', 're-cp2-rt', 're-cp3-lt', 're-cp3-rt', 're-cl-lt', 're-cl-rt', 're-th-lt', 're-th-rt', 're-lu-lt', 're-lu-rt', 're-pv-lt', 're-pv-rt', 're-cx-lt', 're-cx-rt', 're-sc-lt', 're-sc-rt']
-                                                            }
-                                                            ] },
-                'R|AN': { name: 'p-s-rt', long: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          hori: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          balancingRules: [ { name: 'UL LT',
-                                                             a: ['an-sc-lt', 'an-hu-lt', 'an-cu-lt','an-ca-lt', 'an-di-lt'],
-                                                             b: ['re-sc-lt', 're-hu-lt', 're-cu-lt','re-ca-lt', 're-di-lt']
-                                                            },
-                                                            { name: 'UL RT',
-                                                             a: ['an-sc-rt', 'an-hu-rt', 'an-cu-rt','an-ca-rt', 'an-di-rt'],
-                                                             b: ['re-sc-rt', 're-hu-rt', 're-cu-rt','re-ca-rt', 're-di-rt']
-                                                            },
-                                                            { name: 'LL LT',
-                                                             a: ['an-cx-lt', 'an-ge-lt', 'an-ta-lt','an-pe-lt'],
-                                                             b: ['re-cx-lt', 're-ge-lt', 're-ta-lt','re-pe-lt']
-                                                            },
-                                                            { name: 'LL RT',
-                                                             a: ['an-cx-rt', 'an-ge-rt', 'an-ta-rt','an-pe-rt'],
-                                                             b: ['re-cx-rt', 're-ge-rt', 're-ta-rt','re-pe-rt']
-                                                            },
-                                                            { name: 'T',
-                                                             a: ['an-cp1-lt', 'an-cp1-rt', 'an-cp2-lt', 'an-cp2-rt', 'an-cp3-lt', 'an-cp3-rt', 'an-cl-lt', 'an-cl-rt', 'an-th-lt', 'an-th-rt', 'an-lu-lt', 'an-lu-rt', 'an-pv-lt', 'an-pv-rt', 'an-cx-lt', 'an-cx-rt', 'an-sc-lt', 'an-sc-rt'],
-                                                             b: ['re-cp1-lt', 're-cp1-rt', 're-cp2-lt', 're-cp2-rt', 're-cp3-lt', 're-cp3-rt', 're-cl-lt', 're-cl-rt', 're-th-lt', 're-th-rt', 're-lu-lt', 're-lu-rt', 're-pv-lt', 're-pv-rt', 're-cx-lt', 're-cx-rt', 're-sc-lt', 're-sc-rt']
-                                                            }
-                                                            ] },
-                'L|RE': { name: 'p-s-lt', long: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          hori: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          balancingRules: [ { name: 'UL LT',
-                                                             a: ['an-sc-lt', 'an-hu-lt', 'an-cu-lt','an-ca-lt', 'an-di-lt'],
-                                                             b: ['re-sc-lt', 're-hu-lt', 're-cu-lt','re-ca-lt', 're-di-lt']
-                                                            },
-                                                            { name: 'UL RT',
-                                                             a: ['an-sc-rt', 'an-hu-rt', 'an-cu-rt','an-ca-rt', 'an-di-rt'],
-                                                             b: ['re-sc-rt', 're-hu-rt', 're-cu-rt','re-ca-rt', 're-di-rt']
-                                                            },
-                                                            { name: 'LL LT',
-                                                             a: ['an-cx-lt', 'an-ge-lt', 'an-ta-lt','an-pe-lt'],
-                                                             b: ['re-cx-lt', 're-ge-lt', 're-ta-lt','re-pe-lt']
-                                                            },
-                                                            { name: 'LL RT',
-                                                             a: ['an-cx-rt', 'an-ge-rt', 'an-ta-rt','an-pe-rt'],
-                                                             b: ['re-cx-rt', 're-ge-rt', 're-ta-rt','re-pe-rt']
-                                                            },
-                                                            { name: 'T',
-                                                             a: ['an-cp1-lt', 'an-cp1-rt', 'an-cp2-lt', 'an-cp2-rt', 'an-cp3-lt', 'an-cp3-rt', 'an-cl-lt', 'an-cl-rt', 'an-th-lt', 'an-th-rt', 'an-lu-lt', 'an-lu-rt', 'an-pv-lt', 'an-pv-rt', 'an-cx-lt', 'an-cx-rt', 'an-sc-lt', 'an-sc-rt'],
-                                                             b: ['re-cp1-lt', 're-cp1-rt', 're-cp2-lt', 're-cp2-rt', 're-cp3-lt', 're-cp3-rt', 're-cl-lt', 're-cl-rt', 're-th-lt', 're-th-rt', 're-lu-lt', 're-lu-rt', 're-pv-lt', 're-pv-rt', 're-cx-lt', 're-cx-rt', 're-sc-lt', 're-sc-rt']
-                                                            }
-                                                            ] },
-                'R|RE': { name: 'p-s-rt', long: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          hori: ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt', // T
-                                                 'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt', 
-                                                 'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt', 
-                                                 'an-cl-lt', 'an-cl-rt', 're-cl-lt', 're-cl-rt',
-                                                 'an-th-lt', 'an-th-rt', 're-th-lt', 're-th-rt',
-                                                 'an-lu-lt', 'an-lu-rt', 're-lu-lt', 're-lu-rt',
-                                                 'an-pv-lt', 'an-pv-rt', 're-pv-lt', 're-pv-rt',
-                                                 'an-cx-lt', 'an-cx-rt', 're-cx-lt', 're-cx-rt', // LL
-                                                 'an-ge-lt', 'an-ge-rt', 're-ge-lt', 're-ge-rt',
-                                                 'an-ta-lt', 'an-ta-rt', 're-ta-lt', 're-ta-rt',
-                                                 'an-pe-lt', 'an-pe-rt', 're-pe-lt', 're-pe-rt',
-                                                 'an-sc-lt', 'an-sc-rt', 're-sc-lt', 're-sc-rt', // UL
-                                                 'an-hu-lt', 'an-hu-rt', 're-hu-lt', 're-hu-rt',
-                                                 'an-cu-lt', 'an-cu-rt', 're-cu-lt', 're-cu-rt',
-                                                 'an-ca-lt', 'an-ca-rt', 're-ca-lt', 're-ca-rt',
-                                                 'an-di-lt', 'an-di-rt', 're-di-lt', 're-di-rt'
-                                                ],
-                                          balancingRules: [ { name: 'UL LT',
-                                                             a: ['an-sc-lt', 'an-hu-lt', 'an-cu-lt','an-ca-lt', 'an-di-lt'],
-                                                             b: ['re-sc-lt', 're-hu-lt', 're-cu-lt','re-ca-lt', 're-di-lt']
-                                                            },
-                                                            { name: 'UL RT',
-                                                             a: ['an-sc-rt', 'an-hu-rt', 'an-cu-rt','an-ca-rt', 'an-di-rt'],
-                                                             b: ['re-sc-rt', 're-hu-rt', 're-cu-rt','re-ca-rt', 're-di-rt']
-                                                            },
-                                                            { name: 'LL LT',
-                                                             a: ['an-cx-lt', 'an-ge-lt', 'an-ta-lt','an-pe-lt'],
-                                                             b: ['re-cx-lt', 're-ge-lt', 're-ta-lt','re-pe-lt']
-                                                            },
-                                                            { name: 'LL RT',
-                                                             a: ['an-cx-rt', 'an-ge-rt', 'an-ta-rt','an-pe-rt'],
-                                                             b: ['re-cx-rt', 're-ge-rt', 're-ta-rt','re-pe-rt']
-                                                            },
-                                                            { name: 'T',
-                                                             a: ['an-cp1-lt', 'an-cp1-rt', 'an-cp2-lt', 'an-cp2-rt', 'an-cp3-lt', 'an-cp3-rt', 'an-cl-lt', 'an-cl-rt', 'an-th-lt', 'an-th-rt', 'an-lu-lt', 'an-lu-rt', 'an-pv-lt', 'an-pv-rt', 'an-cx-lt', 'an-cx-rt', 'an-sc-lt', 'an-sc-rt'],
-                                                             b: ['re-cp1-lt', 're-cp1-rt', 're-cp2-lt', 're-cp2-rt', 're-cp3-lt', 're-cp3-rt', 're-cl-lt', 're-cl-rt', 're-th-lt', 're-th-rt', 're-lu-lt', 're-lu-rt', 're-pv-lt', 're-pv-rt', 're-cx-lt', 're-cx-rt', 're-sc-lt', 're-sc-rt']
-                                                            }
-                                                            ] },
-                'L|ME': { name: 'p-f-lt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
-                'R|ME': { name: 'p-f-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
-                ME: { name: '', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
-                'L|LA': { name: 'p-f-lt', long: [], hori: ['la-cp1-lt', 'la-cp2-lt', 'la-cp3-lt'], balancingRules: [{ name: '', a: [], b: [] }] },
-                'R|LA': { name: 'p-f-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
-                'L|IR': { name: 'p-h-lt', long: ['ir-cp1-rt', 'ir-cp1-lt', 'er-cp1-rt', 'er-cp1-lt', // T
-                                                 'ir-cp2-rt', 'ir-cp2-lt', 'er-cp2-rt', 'er-cp2-lt', 
-                                                 'ir-cp3-rt', 'ir-cp3-lt', 'er-cp3-rt', 'er-cp3-lt', 
+                                                ];
+        const psdcSagittalBalancingRules = [ { name: 'UL-LT',
+                                                a: ['an-sc-lt', 'an-hu-lt', 'an-cu-lt','an-ca-lt', 'an-di-lt'],
+                                                b: ['re-sc-lt', 're-hu-lt', 're-cu-lt','re-ca-lt', 're-di-lt']
+                                            },
+                                            { name: 'UL-RT',
+                                                a: ['an-sc-rt', 'an-hu-rt', 'an-cu-rt','an-ca-rt', 'an-di-rt'],
+                                                b: ['re-sc-rt', 're-hu-rt', 're-cu-rt','re-ca-rt', 're-di-rt']
+                                            },
+                                            { name: 'LL-LT',
+                                                a: ['an-cx-lt', 'an-ge-lt', 'an-ta-lt','an-pe-lt'],
+                                                b: ['re-cx-lt', 're-ge-lt', 're-ta-lt','re-pe-lt']
+                                            },
+                                            { name: 'LL-RT',
+                                                a: ['an-cx-rt', 'an-ge-rt', 'an-ta-rt','an-pe-rt'],
+                                                b: ['re-cx-rt', 're-ge-rt', 're-ta-rt','re-pe-rt']
+                                            },
+                                            { name: 'T',
+                                                a: ['an-cp1-lt', 'an-cp1-rt', 'an-cp2-lt', 'an-cp2-rt', 'an-cp3-lt', 'an-cp3-rt', 'an-cl-lt', 'an-cl-rt', 'an-th-lt', 'an-th-rt', 'an-lu-lt', 'an-lu-rt', 'an-pv-lt', 'an-pv-rt', 'an-cx-lt', 'an-cx-rt', 'an-sc-lt', 'an-sc-rt'],
+                                                b: ['re-cp1-lt', 're-cp1-rt', 're-cp2-lt', 're-cp2-rt', 're-cp3-lt', 're-cp3-rt', 're-cl-lt', 're-cl-rt', 're-th-lt', 're-th-rt', 're-lu-lt', 're-lu-rt', 're-pv-lt', 're-pv-rt', 're-cx-lt', 're-cx-rt', 're-sc-lt', 're-sc-rt']
+                                            },
+                                            { name: 'T-BI',
+                                                a: ['an-cp1-lt', 're-cp1-lt', 'an-cp2-lt', 're-cp2-lt', 'an-cp3-lt', 're-cp3-lt', 'an-cl-lt', 're-cl-lt', 'an-th-lt', 're-th-lt', 'an-lu-lt', 're-lu-lt', 'an-pv-lt', 're-pv-lt', 'an-cx-lt', 're-cx-lt', 'an-sc-lt', 're-sc-lt'],
+                                                b: ['re-cp1-lt', 're-cp1-rt', 're-cp2-lt', 're-cp2-rt', 're-cp3-lt', 're-cp3-rt', 're-cl-lt', 're-cl-rt', 're-th-lt', 're-th-rt', 're-lu-lt', 're-lu-rt', 're-pv-lt', 're-pv-rt', 're-cx-lt', 're-cx-rt', 're-sc-lt', 're-sc-rt']
+                                            }
+                                            ];
+
+        const psdcHorizontalLongPoints = ['ir-cp1-rt', 'ir-cp1-lt', 'er-cp1-rt', 'er-cp1-lt',
+                                                 'ir-cp2-rt', 'ir-cp2-lt', 'er-cp2-rt', 'er-cp2-lt',
+                                                 'ir-cp3-rt', 'ir-cp3-lt', 'er-cp3-rt', 'er-cp3-lt',
                                                  'ir-cl-rt', 'ir-cl-lt', 'er-cl-rt', 'er-cl-lt',
                                                  'ir-th-rt', 'ir-th-lt', 'er-th-rt', 'er-th-lt',
                                                  'ir-lu-rt', 'ir-lu-lt', 'er-lu-rt', 'er-lu-lt',
                                                  'ir-pv-rt', 'ir-pv-lt', 'er-pv-rt', 'er-pv-lt',
-                                                 'ir-cx-rt', 'ir-cx-lt', 'er-cx-rt', 'er-cx-lt', // LL
+                                                 'ir-cx-rt', 'ir-cx-lt', 'er-cx-rt', 'er-cx-lt',
                                                  'ir-ge-rt', 'ir-ge-lt', 'er-ge-rt', 'er-ge-lt',
                                                  'ir-ta-rt', 'ir-ta-lt', 'er-ta-rt', 'er-ta-lt',
                                                  'ir-pe-rt', 'ir-pe-lt', 'er-pe-rt', 'er-pe-lt',
-                                                 'ir-sc-rt', 'ir-sc-lt', 'er-sc-rt', 'er-sc-lt', // UL
+                                                 'ir-sc-rt', 'ir-sc-lt', 'er-sc-rt', 'er-sc-lt',
                                                  'ir-hu-rt', 'ir-hu-lt', 'er-hu-rt', 'er-hu-lt',
                                                  'ir-cu-rt', 'ir-cu-lt', 'er-cu-rt', 'er-cu-lt',
                                                  'ir-ca-rt', 'ir-ca-lt', 'er-ca-rt', 'er-ca-lt',
                                                  'ir-di-rt', 'ir-di-lt', 'er-di-rt', 'er-di-lt'
-                                                ],
-                                                hori: ['ir-cp1-lt', 'ir-cp1-rt', 'er-cp1-lt', 'er-cp1-rt', // T
-                                                 'ir-cp2-lt', 'ir-cp2-rt', 'er-cp2-lt', 'er-cp2-rt', 
-                                                 'ir-cp3-lt', 'ir-cp3-rt', 'er-cp3-lt', 'er-cp3-rt', 
+                                                ];
+        const psdcHorizontalHoriPoints = ['ir-cp1-lt', 'ir-cp1-rt', 'er-cp1-lt', 'er-cp1-rt',
+                                                 'ir-cp2-lt', 'ir-cp2-rt', 'er-cp2-lt', 'er-cp2-rt',
+                                                 'ir-cp3-lt', 'ir-cp3-rt', 'er-cp3-lt', 'er-cp3-rt',
                                                  'ir-cl-lt', 'ir-cl-rt', 'er-cl-lt', 'er-cl-rt',
                                                  'ir-th-lt', 'ir-th-rt', 'er-th-lt', 'er-th-rt',
                                                  'ir-lu-lt', 'ir-lu-rt', 'er-lu-lt', 'er-lu-rt',
                                                  'ir-pv-lt', 'ir-pv-rt', 'er-pv-lt', 'er-pv-rt',
-                                                 'ir-cx-lt', 'ir-cx-rt', 'er-cx-lt', 'er-cx-rt', // LL
+                                                 'ir-cx-lt', 'ir-cx-rt', 'er-cx-lt', 'er-cx-rt',
                                                  'ir-ge-lt', 'ir-ge-rt', 'er-ge-lt', 'er-ge-rt',
                                                  'ir-ta-lt', 'ir-ta-rt', 'er-ta-lt', 'er-ta-rt',
                                                  'ir-pe-lt', 'ir-pe-rt', 'er-pe-lt', 'er-pe-rt',
-                                                 'ir-sc-lt', 'ir-sc-rt', 'er-sc-lt', 'er-sc-rt', // UL
+                                                 'ir-sc-lt', 'ir-sc-rt', 'er-sc-lt', 'er-sc-rt',
                                                  'ir-hu-lt', 'ir-hu-rt', 'er-hu-lt', 'er-hu-rt',
                                                  'ir-cu-lt', 'ir-cu-rt', 'er-cu-lt', 'er-cu-rt',
                                                  'ir-ca-lt', 'ir-ca-rt', 'er-ca-lt', 'er-ca-rt',
                                                  'ir-di-lt', 'ir-di-rt', 'er-di-lt', 'er-di-rt'
-                                                ],
-                                                balancingRules: [
-                                                    { name: 'UL-LT',
-                                                    a: ['ir-sc-lt', 'ir-hu-lt', 'ir-cu-lt', 'ir-ca-lt', 'ir-di-lt'],
-                                                    b: ['er-sc-lt', 'er-hu-lt', 'er-cu-lt', 'er-ca-lt', 'er-di-lt'] },
-                                                    { name: 'UL-RT',
-                                                    a: ['ir-sc-rt', 'ir-hu-rt', 'ir-cu-rt', 'ir-ca-rt', 'ir-di-rt'],
-                                                    b: ['er-sc-rt', 'er-hu-rt', 'er-cu-rt', 'er-ca-rt', 'er-di-rt'] },
-                                                    { name: 'LL-LT',
-                                                    a: ['ir-cx-lt', 'ir-ge-lt', 'ir-ta-lt', 'ir-pe-lt'],
-                                                    b: ['er-cx-lt', 'er-ge-lt', 'er-ta-lt', 'er-pe-lt'] },
-                                                    { name: 'LL-RT',
-                                                    a: ['ir-cx-rt', 'ir-ge-rt', 'ir-ta-rt', 'ir-pe-rt'],
-                                                    b: ['er-cx-rt', 'er-ge-rt', 'er-ta-rt', 'er-pe-rt'] },
-                                                    { name: 'T',
-                                                    a: ['ir-cp1-lt', 'er-cp1-rt', 'ir-cp2-lt', 'er-cp2-rt', 'ir-cp3-lt', 'er-cp3-rt', 'ir-cl-lt', 'er-cl-rt', 'ir-th-lt', 'er-th-rt', 'ir-lu-lt', 'er-lu-rt', 'ir-pv-lt', 'er-pv-rt', 'ir-cx-lt', 'er-cx-rt', 'ir-sc-lt', 'er-sc-rt'],
-                                                    b: ['ir-cp1-rt', 'er-cp1-lt', 'ir-cp2-rt', 'er-cp2-lt', 'ir-cp3-rt', 'er-cp3-lt', 'ir-cl-rt', 'er-cl-lt', 'ir-th-rt', 'er-th-lt', 'ir-lu-rt', 'er-lu-lt', 'ir-pv-rt', 'er-pv-lt', 'ir-cx-rt', 'er-cx-lt', 'ir-sc-rt', 'er-sc-lt'] },
-                                                ] },
-                'R|IR': { name: 'p-h-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
-                'L|ER': { name: 'p-h-lt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
-                'R|ER': { name: 'p-h-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
+                                                ];
+        const psdcHorizontalBalancingRules = [
+            { name: 'UL-LT',
+                a: ['ir-sc-lt', 'ir-hu-lt', 'ir-cu-lt', 'ir-ca-lt', 'ir-di-lt'],
+                b: ['er-sc-lt', 'er-hu-lt', 'er-cu-lt', 'er-ca-lt', 'er-di-lt'] },
+            { name: 'UL-RT',
+                a: ['ir-sc-rt', 'ir-hu-rt', 'ir-cu-rt', 'ir-ca-rt', 'ir-di-rt'],
+                b: ['er-sc-rt', 'er-hu-rt', 'er-cu-rt', 'er-ca-rt', 'er-di-rt'] },
+            { name: 'LL-LT',
+                a: ['ir-cx-lt', 'ir-ge-lt', 'ir-ta-lt', 'ir-pe-lt'],
+                b: ['er-cx-lt', 'er-ge-lt', 'er-ta-lt', 'er-pe-lt'] },
+            { name: 'LL-RT',
+                a: ['ir-cx-rt', 'ir-ge-rt', 'ir-ta-rt', 'ir-pe-rt'],
+                b: ['er-cx-rt', 'er-ge-rt', 'er-ta-rt', 'er-pe-rt'] },
+            { name: 'T',
+                a: ['ir-cp1-lt', 'er-cp1-rt', 'ir-cp2-lt', 'er-cp2-rt', 'ir-cp3-lt', 'er-cp3-rt', 'ir-cl-lt', 'er-cl-rt', 'ir-th-lt', 'er-th-rt', 'ir-lu-lt', 'er-lu-rt', 'ir-pv-lt', 'er-pv-rt', 'ir-cx-lt', 'er-cx-rt', 'ir-sc-lt', 'er-sc-rt'],
+                b: ['ir-cp1-rt', 'er-cp1-lt', 'ir-cp2-rt', 'er-cp2-lt', 'ir-cp3-rt', 'er-cp3-lt', 'ir-cl-rt', 'er-cl-lt', 'ir-th-rt', 'er-th-lt', 'ir-lu-rt', 'er-lu-lt', 'ir-pv-rt', 'er-pv-lt', 'ir-cx-rt', 'er-cx-lt', 'ir-sc-rt', 'er-sc-lt'] }
+        ];
+
+        const psdc = {
+            top: {
+                'L|AN': { name: 'p-s-lt', long: psdcSagittalPoints, hori: psdcSagittalPoints, balancingRules: psdcSagittalBalancingRules },
+                'R|AN': { name: 'p-s-rt', long: psdcSagittalPoints, hori: psdcSagittalPoints, balancingRules: psdcSagittalBalancingRules },
+                'L|RE': { name: 'p-s-lt', long: psdcSagittalPoints, hori: psdcSagittalPoints, balancingRules: psdcSagittalBalancingRules },
+                'R|RE': { name: 'p-s-rt', long: psdcSagittalPoints, hori: psdcSagittalPoints, balancingRules: psdcSagittalBalancingRules },
+                'L|ME': { name: 'p-f-lt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
+                'R|ME': { name: 'p-f-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
+                ME: { name: '', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
+                'L|LA': { name: 'p-f-lt', long: [
+                    'me-cp1-rt', 'me-cp1-lt', 'la-cp1-rt', 'la-cp1-lt',
+                    'la-cp2-rt', 'la-cp2-lt',
+                    'la-cp3-rt', 'la-cp3-lt',
+                    'la-cl-rt', 'la-cl-lt',
+                    'la-th-rt', 'la-th-lt',
+                    'la-lu-rt', 'la-lu-lt',
+                    'la-pv-rt', 'la-pv-lt',
+                    'me-cx-rt', 'me-cx-lt', 'la-cx-rt', 'la-cx-lt',
+                    'me-ge-rt', 'me-ge-lt', 'la-ge-rt', 'la-ge-lt',
+                    'me-ta-rt', 'me-ta-lt', 'la-ta-rt', 'la-ta-lt',
+                    'me-pe-rt', 'me-pe-lt', 'la-pe-rt', 'la-pe-lt',
+                    'me-sc-rt', 'me-sc-lt', 'la-sc-rt', 'la-sc-lt',
+                    'me-hu-rt', 'me-hu-lt', 'la-hu-rt', 'la-hu-lt',
+                    'me-cu-rt', 'me-cu-lt', 'la-cu-rt', 'la-cu-lt',
+                    'me-ca-rt', 'me-ca-lt', 'la-ca-rt', 'la-ca-lt',
+                    'me-di-rt', 'me-di-lt', 'la-di-rt', 'la-di-lt'
+                ], 
+                hori: ['me-cp1-rt', 'me-cp1-lt', 'la-cp1-rt', 'la-cp1-lt',
+                    'la-cp2-rt', 'la-cp2-lt',
+                    'la-cp3-rt', 'la-cp3-lt',
+                    'la-cl-rt', 'la-cl-lt',
+                    'la-th-rt', 'la-th-lt',
+                    'la-lu-rt', 'la-lu-lt',
+                    'la-pv-rt', 'la-pv-lt',
+                    'me-cx-rt', 'me-cx-lt', 'la-cx-rt', 'la-cx-lt',
+                    'me-ge-rt', 'me-ge-lt', 'la-ge-rt', 'la-ge-lt',
+                    'me-ta-rt', 'me-ta-lt', 'la-ta-rt', 'la-ta-lt',
+                    'me-pe-rt', 'me-pe-lt', 'la-pe-rt', 'la-pe-lt',
+                    'me-sc-rt', 'me-sc-lt', 'la-sc-rt', 'la-sc-lt',
+                    'me-hu-rt', 'me-hu-lt', 'la-hu-rt', 'la-hu-lt',
+                    'me-cu-rt', 'me-cu-lt', 'la-cu-rt', 'la-cu-lt',
+                    'me-ca-rt', 'me-ca-lt', 'la-ca-rt', 'la-ca-lt',
+                    'me-di-rt', 'me-di-lt', 'la-di-rt', 'la-di-lt'
+                ], balancingRules: [
+                    { name: 'UL-LT',
+                        a: ['me-sc-lt', 'me-hu-lt', 'me-cu-lt', 'me-ca-lt', 'me-di-lt'],
+                        b: ['la-sc-lt', 'la-hu-lt', 'la-cu-lt', 'la-ca-lt', 'la-di-lt'] },
+                    { name: 'UL-RT',
+                        a: ['me-sc-rt', 'me-hu-rt', 'me-cu-rt', 'me-ca-rt', 'me-di-rt'],
+                        b: ['la-sc-rt', 'la-hu-rt', 'la-cu-rt', 'la-ca-rt', 'la-di-rt'] },
+                    { name: 'LL-LT', 
+                        a: ['me-cx-lt', 'me-ge-lt', 'me-ta-lt', 'me-pe-lt'],
+                        b: ['la-cx-lt', 'la-ge-lt', 'la-ta-lt', 'la-pe-lt'] },
+                    { name: 'LL-RT', 
+                        a: ['me-cx-rt', 'me-ge-rt', 'me-ta-rt', 'me-pe-rt'],
+                        b: ['la-cx-rt', 'la-ge-rt', 'la-ta-rt', 'la-pe-rt'] },
+                    { name: 'T',
+                        a: ['me-cp1-lt', 'me-cp1-rt', 'la-cp1-lt', 'la-cp2-lt', 'la-cp3-lt', 'la-cl-lt', 'la-th-lt', 'la-lu-lt', 'la-pv-lt', 'la-cx-lt', 'la-sc-lt'],
+                        b: ['me-cp1-lt', 'me-cp1-rt', 'la-cp1-rt', 'la-cp2-rt', 'la-cp3-rt', 'la-cl-rt', 'la-th-rt', 'la-lu-rt', 'la-pv-rt', 'la-cx-rt', 'la-sc-rt'] },
+                ] },
+                'R|LA': { name: 'p-f-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
+                'L|IR': { name: 'p-h-lt', long: psdcHorizontalLongPoints, hori: psdcHorizontalHoriPoints, balancingRules: psdcHorizontalBalancingRules },
+                'R|IR': { name: 'p-h-rt', long: psdcHorizontalLongPoints, hori: psdcHorizontalHoriPoints, balancingRules: psdcHorizontalBalancingRules },
+                'L|ER': { name: 'p-h-lt', long: psdcHorizontalLongPoints, hori: psdcHorizontalHoriPoints, balancingRules: psdcHorizontalBalancingRules },
+                'R|ER': { name: 'p-h-rt', long: psdcHorizontalLongPoints, hori: psdcHorizontalHoriPoints, balancingRules: psdcHorizontalBalancingRules },
                 'L|AL': { name: 'd-al-lt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
                 'L|AM': { name: 'd-am-lt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },
                 'R|AM': { name: 'd-am-rt', long: [], hori: [], balancingRules: [{ name: '', a: [], b: [] }] },

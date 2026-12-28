@@ -193,8 +193,9 @@ test('position and hand fields are boilerplated for every rendered point', () =>
 });
 
 test('PSDC fields are boilerplated for every top and bottom column', () => {
-    const block = sourceBlock('const psdc = ', '        const sheet = ');
-    const psdc = eval(`(${block.replace(/^const psdc = /, '').trim().replace(/;$/, '')})`);
+    const block = sourceBlock('const psdcSagittalPoints = ', '        const sheet = ');
+    const psdc = Function(`${block}\nreturn psdc;`)();
+    const renderedKeys = new Set(allVisibleKeys('FMMD'));
 
     for (const name of ['FMMD', 'FMID']) {
         parseLayout(name).headers.forEach(header => {
@@ -208,14 +209,18 @@ test('PSDC fields are boilerplated for every top and bottom column', () => {
                     assert.equal(typeof rule.name, 'string');
                     assert.ok(Array.isArray(rule.a));
                     assert.ok(Array.isArray(rule.b));
+                    rule.a.forEach(key => assert.ok(renderedKeys.has(key), `Invalid balancing key: ${key}`));
+                    rule.b.forEach(key => assert.ok(renderedKeys.has(key), `Invalid balancing key: ${key}`));
                 });
+                psdc[edge][header].long.forEach(key => assert.ok(renderedKeys.has(key), `Invalid long key: ${key}`));
+                psdc[edge][header].hori.forEach(key => assert.ok(renderedKeys.has(key), `Invalid hori key: ${key}`));
             });
         });
     }
 });
 
 test('segment match rules are boilerplated for every row and edge', () => {
-    const block = sourceBlock('const segmentRules = ', '        const psdc = ');
+    const block = sourceBlock('const segmentRules = ', '        const psdcSagittalPoints = ');
     const segmentRules = eval(`(${block.replace(/^const segmentRules = /, '').trim().replace(/;$/, '')})`);
     const rowNames = parseLayout('FMMD').rows.map(row => row[0]);
 
