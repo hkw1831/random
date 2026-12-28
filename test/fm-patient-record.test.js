@@ -214,8 +214,11 @@ test('PSDC fields are boilerplated for every top and bottom column', () => {
                 assert.equal(typeof psdc[edge][header].name, 'string');
                 assert.ok(Array.isArray(psdc[edge][header].long));
                 assert.ok(Array.isArray(psdc[edge][header].hori));
-                ['t-a1', 't-a2', 'ul-a1', 'ul-a2', 'll-a1', 'll-a2'].forEach(field => {
-                    assert.ok(Array.isArray(psdc[edge][header][field]), `Missing ${field} for ${edge} ${header}`);
+                assert.ok(Array.isArray(psdc[edge][header].balancingRules));
+                psdc[edge][header].balancingRules.forEach(rule => {
+                    assert.equal(typeof rule.name, 'string');
+                    assert.ok(Array.isArray(rule.a));
+                    assert.ok(Array.isArray(rule.b));
                 });
             });
         });
