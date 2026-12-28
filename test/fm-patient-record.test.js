@@ -96,17 +96,6 @@ function loadGuideGroups() {
     return eval(`(${block.replace(/^const guideGroups = /, '').trim().replace(/;$/, '')})`);
 }
 
-function loadBalanceRules() {
-    const block = sourceBlock('const balanceRules = ', '        const normalizeCu1Key = ');
-    const balanceRules = eval(`(${block.replace(/^const balanceRules = /, '').trim().replace(/;$/, '')})`);
-    const normalizeCu1Key = key => key.replace(/^(an-me|an-la|re-la)-cu-(lt|rt)$/, '$1-cu1-$2');
-
-    return Object.fromEntries(Object.entries(balanceRules).map(([key, rules]) => [
-        normalizeCu1Key(key),
-        Object.fromEntries(Object.entries(rules).map(([ruleName, values]) => [ruleName, values.map(normalizeCu1Key)]))
-    ]));
-}
-
 function functionSource(name) {
     const match = source.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n        \\}`));
     assert.ok(match, `Expected ${name} to be defined in fm-patient-record.html.`);
@@ -204,7 +193,7 @@ test('position and hand fields are boilerplated for every rendered point', () =>
 });
 
 test('PSDC fields are boilerplated for every top and bottom column', () => {
-    const block = sourceBlock('const psdc = ', '        const balanceRules = ');
+    const block = sourceBlock('const psdc = ', '        const sheet = ');
     const psdc = eval(`(${block.replace(/^const psdc = /, '').trim().replace(/;$/, '')})`);
 
     for (const name of ['FMMD', 'FMID']) {
@@ -225,16 +214,16 @@ test('PSDC fields are boilerplated for every top and bottom column', () => {
     }
 });
 
-test('balance rules only define and reference rendered point keys', () => {
-    const renderedKeys = new Set(allVisibleKeys('FMMD'));
-    const balanceRules = loadBalanceRules();
+test('PSDC balancing accepts ratios from 1:1 through 3:1 in either direction', () => {
+    const sourceFunction = functionSource('balanceRuleFulfilled');
+    const balanceRuleFulfilled = eval(`(${sourceFunction})`);
+    const examples = [
+        [3, 1, true], [1, 1, true], [2, 1, true], [4, 1, false],
+        [1, 3, true], [4, 2, true], [5, 2, true], [0, 0, true],
+        [1, 0, false], [0, 1, false]
+    ];
 
-    Object.entries(balanceRules).forEach(([key, rules]) => {
-        assert.ok(renderedKeys.has(key), `Balance rule key is not rendered: ${key}`);
-        Object.entries(rules).forEach(([ruleName, values]) => values.forEach(value => {
-            assert.ok(renderedKeys.has(value), `${key} ${ruleName} references a non-rendered key: ${value}`);
-        }));
-    });
+    examples.forEach(([a, b, expected]) => assert.equal(balanceRuleFulfilled(a, b), expected, `${a}:${b}`));
 });
 
 test('guides only reference rendered point keys and have no duplicates', () => {

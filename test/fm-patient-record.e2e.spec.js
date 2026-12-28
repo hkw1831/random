@@ -97,17 +97,19 @@ test('creates a patient, saves details, and keeps visits separate', async ({ pag
     expect(visits['02'].patientDetails.occupation).toBe('Designer');
 });
 
-test('marks a point, records its treatment result, and restores it after reload', async ({ page }) => {
+test('marks a colored point, toggles its cross, and restores it after reload', async ({ page }) => {
     await createPatient(page);
     const key = 'an-cp1-lt';
     await markPointGreen(page, key);
     await page.locator(`.point[data-key="${key}"]`).click();
-    await page.locator('#treatment-result-dialog button[data-treatment-result="++"]').click();
-    await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('+2');
+    await expect(page.locator('#treatment-result-dialog')).not.toHaveAttribute('open', '');
+    await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('X');
 
     await page.reload();
     await expect(page.locator(`.point[data-key="${key}"]`)).toHaveClass(/palpation-green/);
-    await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('+2');
+    await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('X');
+    await page.locator(`.point[data-key="${key}"]`).click();
+    await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('');
 });
 
 test('left and right swipes mark the same palpation state without an outer circle', async ({ page }) => {
@@ -189,6 +191,32 @@ test('top and bottom column labels have independent names and guides', async ({ 
     await expect(page.locator('.point[data-key="an-me-cp1-lt"]')).not.toHaveClass(/guided/);
 });
 
+test('persists selected PSDC borders per treatment after reload', async ({ page }) => {
+    await createPatient(page);
+    const topLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:L|AN"]');
+    const bottomLabel = page.locator('.column-label[data-edge="bottom"][data-location-key="bottom:L|AM"]');
+
+    await topLabel.click();
+    await bottomLabel.click();
+    const selectionsBeforeReload = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].locationMarks);
+    expect(selectionsBeforeReload).toEqual(['top:L|AN', 'bottom:L|AM']);
+    await page.reload();
+    const selectionsAfterReload = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].locationMarks);
+    expect(selectionsAfterReload).toEqual(['top:L|AN', 'bottom:L|AM']);
+    await expect(topLabel).toHaveClass(/location-marked/);
+    await expect(bottomLabel).toHaveClass(/location-marked/);
+
+    await page.locator('.treatment-number-button').click();
+    await page.locator('button[data-treatment-number="02"]').click();
+    await expect(topLabel).not.toHaveClass(/location-marked/);
+    await expect(bottomLabel).not.toHaveClass(/location-marked/);
+
+    await page.locator('.treatment-number-button').click();
+    await page.locator('button[data-treatment-number="01"]').click();
+    await expect(topLabel).toHaveClass(/location-marked/);
+    await expect(bottomLabel).toHaveClass(/location-marked/);
+});
+
 test('PSDC horizontal point scores update gradients and toggle debug totals', async ({ page }) => {
     await createPatient(page);
     await page.evaluate(() => {
@@ -226,12 +254,47 @@ test('PSDC horizontal point scores update gradients and toggle debug totals', as
     await expect(leftLabel).toHaveAttribute('data-score', '2');
 });
 
+test('selected PSDC balancing rules remain visible until treatment crosses are balanced', async ({ page }) => {
+    await createPatient(page);
+    await page.evaluate(() => {
+        psdc.top['L|AN'].balancingRules = [
+            { name: 'upper', a: ['an-cp1-lt', 'an-cp2-lt', 'an-cp3-lt', 'an-cl-lt'], b: ['an-cp1-rt', 'an-cp2-rt'] },
+            { name: 'lower', a: ['an-cp1-lt', 'an-cp2-lt'], b: ['an-cp1-rt'] }
+        ];
+    });
+
+    const label = page.locator('.column-label[data-edge="top"][data-location-key="top:L|AN"]');
+    await label.click();
+
+    const crossPoint = async key => {
+        await markPointGreen(page, key);
+        await page.locator(`.point[data-key="${key}"]`).click();
+    };
+
+    await crossPoint('an-cp1-lt');
+    const warnings = page.locator('#balance-warnings');
+    await expect(warnings.locator('div')).toHaveCount(2);
+    await expect(warnings).toContainText('p-s-lt · upper (1:0)');
+    await expect(warnings).toContainText('p-s-lt · lower (1:0)');
+
+    await crossPoint('an-cp1-rt');
+    await crossPoint('an-cp2-lt');
+    await crossPoint('an-cp3-lt');
+    await expect(warnings).toBeHidden();
+
+    await crossPoint('an-cl-lt');
+    await expect(warnings.locator('div')).toHaveCount(1);
+    await expect(warnings).toContainText('p-s-lt · upper (4:1)');
+
+    await crossPoint('an-cp2-rt');
+    await expect(warnings).toBeHidden();
+});
+
 test('clearing a point also removes its saved treatment result', async ({ page }) => {
     await createPatient(page);
     const key = 'an-cp1-lt';
     await markPointGreen(page, key);
     await page.locator(`.point[data-key="${key}"]`).click();
-    await page.locator('#treatment-result-dialog button[data-treatment-result="++"]').click();
     await clearPoint(page, key);
 
     await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('');
