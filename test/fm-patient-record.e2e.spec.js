@@ -129,23 +129,23 @@ test('left and right swipes mark the same palpation state without an outer circl
 test('reserves and renders position and hand fields for points', async ({ page }) => {
     await createPatient(page);
     const point = page.locator('.point[data-key="an-cp1-lt"]');
-    await expect(point.locator('.point-field-position')).toHaveText('U');
-    await expect(point.locator('.point-field-hand')).toHaveText('F');
+    await expect(point.locator('.point-field-position')).toHaveText('S');
+    await expect(point.locator('.point-field-hand')).toHaveText('K');
 
     const fields = await page.evaluate(() => {
         const saved = JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].points;
         return saved['an-cp1-lt'];
     });
-    expect(fields.position).toBe('U');
-    expect(fields.hand).toBe('F');
+    expect(fields.position).toBe('S');
+    expect(fields.hand).toBe('K');
 });
 
 test('keeps neighboring point fields inside their own cells', async ({ page }) => {
     await createPatient(page);
     const leftPoint = page.locator('.point[data-key="an-cp1-lt"]');
     const rightPoint = page.locator('.point[data-key="an-cp1-rt"]');
-    await expect(leftPoint.locator('.point-field-hand')).toHaveText('F');
-    await expect(rightPoint.locator('.point-field-position')).toHaveText('U');
+    await expect(leftPoint.locator('.point-field-hand')).toHaveText('K');
+    await expect(rightPoint.locator('.point-field-position')).toHaveText('S');
 
     const leftBox = await leftPoint.boundingBox();
     const rightBox = await rightPoint.boundingBox();
@@ -289,7 +289,7 @@ test('clearing a point also removes its saved treatment result', async ({ page }
 
     await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('');
     const savedPoints = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].points);
-    expect(savedPoints[key]).toEqual({ palpation: null, treated: null, position: 'U', hand: 'F' });
+    expect(savedPoints[key]).toEqual({ palpation: null, treated: null, position: 'S', hand: 'K' });
 });
 
 test('row-side labels do nothing when clicked or dragged', async ({ page }) => {
@@ -370,7 +370,7 @@ test('renames and removes patients while clearing current and all visits', async
     page.once('dialog', dialog => dialog.accept());
     await page.locator('#clear-current').click();
     patients = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients')));
-    expect(patients['Renamed Patient'].visits['01'].points['an-cp1-lt']).toEqual({ palpation: null, treated: null, position: 'U', hand: 'F' });
+    expect(patients['Renamed Patient'].visits['01'].points['an-cp1-lt']).toEqual({ palpation: null, treated: null, position: 'S', hand: 'K' });
 
     await page.locator('.treatment-number-button').click();
     await page.locator('button[data-treatment-number="02"]').click();
@@ -381,7 +381,7 @@ test('renames and removes patients while clearing current and all visits', async
     page.once('dialog', dialog => dialog.accept());
     await page.locator('#clear-all-visits').click();
     patients = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients')));
-    expect(patients['Renamed Patient'].visits['1'].points['an-cp1-lt']).toEqual({ palpation: null, treated: null, position: 'U', hand: 'F' });
+    expect(patients['Renamed Patient'].visits['1'].points['an-cp1-lt']).toEqual({ palpation: null, treated: null, position: 'S', hand: 'K' });
 
     await openStateDialog(page);
     page.once('dialog', dialog => dialog.accept());
