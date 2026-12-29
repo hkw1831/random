@@ -43,14 +43,23 @@
         .point-field-position { left: 1px; }
         .point-field-hand { right: 1px; }
         .point.active::before { outline: 2px dashed #e5e7eb; outline-offset: 2px; }
+        .point.psdc-debug::after { position: absolute; inset: 1px; background: #9ca3af66; content: ""; pointer-events: none; }
         .point.preview-red::before { outline-color: #f87171; } .point.preview-green::before { outline-color: #4ade80; } .point.preview-yellow::before { outline-color: #facc15; } .point.preview-grey::before { outline-color: #9ca3af; }
         .point.preview-clear::before { opacity: .3; outline-color: #e5e7eb; }
         .gesture-overlay { position: fixed; inset: 0; z-index: 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 100ms ease, visibility 100ms step-end; }
         .gesture-overlay.visible { visibility: visible; opacity: 1; transition: opacity 100ms ease; }
+        .gesture-overlay.column-name .gesture-dot { display: none; }
         .gesture-point-name { position: fixed; top: 12dvh; left: 16px; right: 16px; z-index: 2; color: #fff; font: 700 clamp(28px, 10vw, 88px)/1 "Courier New", monospace; letter-spacing: 0; pointer-events: none; text-align: center; text-shadow: 0 2px 4px #000; }
+        .gesture-point-name:empty { visibility: hidden; }
+        .gesture-point-name.score-debug { top: 6dvh; z-index: 4; display: grid; max-height: 46dvh; justify-items: center; gap: .5em; padding: 8px 10px; overflow-y: auto; border: 0; background: transparent; color: #fff; font-size: clamp(20px, 7vw, 58px); line-height: 1; text-align: center; white-space: nowrap; animation: score-debug-hide 0s linear 2s forwards; }
+        .gesture-point-name.score-debug.persistent { animation: none; }
+        .score-debug-title { text-align: center; }
+        .score-debug-points { display: grid; justify-self: start; gap: 2px; max-width: 100%; text-align: left; }
+        .score-debug-point { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @keyframes score-debug-hide { to { visibility: hidden; } }
         .balance-warnings { position: fixed; top: calc(12dvh + clamp(38px, 10vw, 96px) + 8px); right: 16px; left: 16px; z-index: 3; display: grid; gap: 3px; color: #fecaca; font: 700 clamp(14px, 4.2vw, 30px)/1.15 "Courier New", monospace; pointer-events: none; text-align: center; text-shadow: 0 2px 4px #000, 0 0 3px #7f1d1d; }
         .balance-warnings[hidden] { display: none; }
-        .gesture-dot { position: absolute; bottom: calc(var(--header-height) + 4px); left: 50%; width: min(55vw, 400px); aspect-ratio: 1; border: 5px solid #3b3b3b; border-radius: 50%; background: #202020; transform: translateX(-50%); transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease; }
+        .gesture-dot { position: absolute; top: 50%; left: 50%; width: min(55vw, 400px); aspect-ratio: 1; border: 5px solid #3b3b3b; border-radius: 50%; background: #202020; transform: translate(-50%, -50%); transition: background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease; }
         .gesture-overlay.palpation.yellow .gesture-dot { background: #fde68a; border-color: #facc15; box-shadow: 0 0 18px #fde68a99; }
         .gesture-overlay.palpation.grey .gesture-dot { background: #6b7280; border-color: #9ca3af; box-shadow: 0 0 18px #9ca3af66; }
         .gesture-overlay.palpation.green .gesture-dot { background: #22c55e; border-color: #16a34a; box-shadow: 0 0 18px #22c55e99; }
@@ -979,6 +988,7 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         let rows;
         let activeGuide;
         let gestureOverlayTimeout;
+        let activePsdcDebugLabel;
         let suppressPsdcScore = false;
         let activeHistoryLabel;
         let activeTreatmentPoint;
@@ -1031,12 +1041,18 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             const config = psdc[label.dataset.edge]?.[headers[Number(label.dataset.columnIndex)]];
             return [...new Set(config?.long || [])];
         }
-        function psdcScore(label, previewPoint, previewState) {
+        const psdcPointScores = { yellow: 1, green: 2, red: 9 };
+        function psdcScoreBreakdown(label, previewPoint, previewState) {
             const config = psdc[label.dataset.edge]?.[headers[Number(label.dataset.columnIndex)]];
-            const weights = { yellow: 1, green: 2, red: 6 };
             const pointStates = new Map([...document.querySelectorAll('.point')].map(point => [point.dataset.key, point.dataset.palpation]));
             if (previewPoint) pointStates.set(previewPoint.dataset.key, previewState);
-            return [...new Set(config?.hori || [])].reduce((score, key) => score + (weights[pointStates.get(key)] || 0), 0);
+            return [...new Set(config?.hori || [])].map(key => {
+                const state = pointStates.get(key);
+                return { key, state, score: psdcPointScores[state] || 0 };
+            }).filter(point => point.score > 0);
+        }
+        function psdcScore(label, previewPoint, previewState) {
+            return psdcScoreBreakdown(label, previewPoint, previewState).reduce((score, point) => score + point.score, 0);
         }
         function applyPsdcScores(previewPoint, previewState) {
             const labels = [...document.querySelectorAll('.column-label[data-location-key]')];
@@ -1047,17 +1063,26 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
                 label.dataset.score = String(score);
                 label.style.removeProperty('background');
                 if (score > 0 && highestScore > 0) {
-                    const hue = 220 - Math.round((score / highestScore) * 220);
-                    label.style.background = `linear-gradient(to bottom, hsl(${hue} 85% 44% / .9), hsl(${hue} 85% 28% / .95))`;
+                    const strength = score / highestScore;
+                    const band = strength > 2 / 3 ? 2 : strength > 1 / 3 ? 1 : 0;
+                    const hue = [50, 120, 0][band];
+                    const bandStrength = (strength - band / 3) / (1 / 3);
+                    const lightness = 72 - Math.round(Math.min(1, Math.max(0, bandStrength)) * 32);
+                    label.style.background = `linear-gradient(to bottom, hsl(${hue} 82% ${lightness}% / .9), hsl(${hue} 78% ${lightness - 16}% / .95))`;
                 }
             });
+            if (activePsdcDebugLabel) showColumnName(activePsdcDebugLabel, true);
         }
         function applyGuideHighlights() {
             const guideKeysSet = new Set(guideKeys(activeGuide));
             document.querySelectorAll('.column-label[data-location-key]').forEach(label => {
                 if (label.classList.contains('location-marked')) columnLabelKeys(label).forEach(key => guideKeysSet.add(key));
             });
-            document.querySelectorAll('.point').forEach(point => point.classList.toggle('guided', guideKeysSet.has(point.dataset.key)));
+            const debugKeys = new Set(activePsdcDebugLabel ? psdc[activePsdcDebugLabel.dataset.edge]?.[headers[Number(activePsdcDebugLabel.dataset.columnIndex)]]?.hori : []);
+            document.querySelectorAll('.point').forEach(point => {
+                point.classList.toggle('guided', guideKeysSet.has(point.dataset.key));
+                point.classList.toggle('psdc-debug', debugKeys.has(point.dataset.key));
+            });
         }
         function balanceRuleFulfilled(a, b) {
             if (a === 0 || b === 0) return a === b;
@@ -1077,11 +1102,26 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             balanceWarnings.replaceChildren(...failures.map(message => { const line = document.createElement('div'); line.textContent = message; return line; }));
             balanceWarnings.hidden = failures.length === 0;
         }
-        function showColumnName(label) {
+        function showColumnName(label, persistent = false) {
             clearTimeout(gestureOverlayTimeout);
-            gesturePointName.textContent = `${label.dataset.name || `Unnamed ${label.dataset.edge}`} · ${psdcScore(label)}`;
+            const contributions = psdcScoreBreakdown(label);
+            const total = contributions.reduce((score, point) => score + point.score, 0);
+            gesturePointName.className = 'gesture-point-name';
+            void gesturePointName.offsetWidth;
+            gesturePointName.className = `gesture-point-name score-debug${persistent ? ' persistent' : ''}`;
+            const title = document.createElement('div'); title.className = 'score-debug-title'; title.textContent = `${label.dataset.name || `Unnamed ${label.dataset.edge}`} · ${total}`;
+            const points = document.createElement('div'); points.className = 'score-debug-points';
+            if (contributions.length) contributions.forEach(point => { const line = document.createElement('div'); line.className = 'score-debug-point'; line.textContent = `${point.key} · ${point.score}`; points.appendChild(line); });
+            else { points.textContent = 'No contributing points'; }
+            gesturePointName.replaceChildren(title, points);
             gestureOverlay.className = 'gesture-overlay visible column-name';
-            gestureOverlayTimeout = setTimeout(hideGestureOverlay, 900);
+            if (!persistent) gestureOverlayTimeout = window.setTimeout(hideGestureOverlay, 2000);
+        }
+        function togglePsdcDebug(label) {
+            activePsdcDebugLabel = activePsdcDebugLabel === label ? undefined : label;
+            applyGuideHighlights();
+            if (activePsdcDebugLabel) showColumnName(activePsdcDebugLabel, true);
+            else hideGestureOverlay();
         }
         function bindColumnLabel(label, edge, header, index) {
             const config = psdc[edge][header];
@@ -1093,17 +1133,41 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             label.title = config.name;
             label.setAttribute('aria-label', `${edge} column ${config.name}`);
             label.tabIndex = 0;
+            label.style.touchAction = 'none';
             label.classList.toggle('location-marked', loadPalpationSequence().has(locationKey));
             applyPalpationSequenceMark(locationKey);
+            let startX; let startY; let pointerId; let suppressClick = false; let debugToggled = false;
             const toggle = () => {
+                if (suppressClick) { suppressClick = false; return; }
                 const palpationSequence = loadPalpationSequence();
                 palpationSequence.has(locationKey) ? palpationSequence.delete(locationKey) : palpationSequence.add(locationKey);
                 updateCurrentTreatment({ locationMarks: [...palpationSequence] });
                 applyPalpationSequenceMark(locationKey);
                 applyGuideHighlights();
                 applyBalanceWarnings();
-                showColumnName(label);
+                hideGestureOverlay();
             };
+            const updateDebugDrag = event => {
+                if (event.pointerId !== pointerId || debugToggled) return false;
+                const deltaX = event.clientX - startX;
+                const deltaY = event.clientY - startY;
+                const isDebugDrag = Math.abs(deltaY) > Math.abs(deltaX) && (edge === 'top' ? deltaY > 12 : deltaY < -12);
+                if (!isDebugDrag) return false;
+                event.preventDefault();
+                suppressClick = true;
+                debugToggled = true;
+                togglePsdcDebug(label);
+                return true;
+            };
+            label.addEventListener('pointerdown', event => { startX = event.clientX; startY = event.clientY; pointerId = event.pointerId; suppressClick = false; debugToggled = false; label.setPointerCapture(pointerId); });
+            label.addEventListener('pointermove', updateDebugDrag);
+            label.addEventListener('pointerup', event => {
+                if (event.pointerId !== pointerId) return;
+                updateDebugDrag(event);
+                pointerId = undefined;
+                if (suppressClick) event.preventDefault();
+            });
+            label.addEventListener('pointercancel', () => { pointerId = undefined; debugToggled = false; });
             label.addEventListener('click', toggle);
             label.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); } });
         }
@@ -1673,10 +1737,11 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         }
         function showGestureOverlay(point, result) {
             clearTimeout(gestureOverlayTimeout);
+            gesturePointName.className = 'gesture-point-name';
             gestureOverlay.className = `gesture-overlay visible palpation ${result?.state || ''}`;
             gesturePointName.textContent = point.dataset.key;
         }
-        function hideGestureOverlay() { clearTimeout(gestureOverlayTimeout); gestureOverlayTimeout = undefined; gestureOverlay.className = 'gesture-overlay'; gesturePointName.textContent = ''; }
+        function hideGestureOverlay() { clearTimeout(gestureOverlayTimeout); gestureOverlayTimeout = undefined; if (activePsdcDebugLabel) { showColumnName(activePsdcDebugLabel, true); return; } gestureOverlay.className = 'gesture-overlay'; gesturePointName.className = 'gesture-point-name'; gesturePointName.textContent = ''; }
         function guideKeys(guide) { return guide?.keys || []; }
         function selectGuide(guide, persist = true) {
             activeGuide = guide; applyGuideHighlights(); applyPsdcScores();
@@ -1816,7 +1881,7 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             return button;
         }
         function buildSheet() {
-            layout = layouts[layoutId]; document.title = 'Patient Record'; sheet.replaceChildren(); sheet.classList.remove('show-point-keys');
+            activePsdcDebugLabel = undefined; hideGestureOverlay(); layout = layouts[layoutId]; document.title = 'Patient Record'; sheet.replaceChildren(); sheet.classList.remove('show-point-keys');
             const [headerLine, ...dataLines] = layout.csv.trim().split('\n'); headers = headerLine.split(',').slice(1); rows = dataLines.map(line => line.trim().split(','));
             if (layout.moveRightMeToRe) { const move = new Set(['GE1', 'TA1', 'PE1', 'SC1', 'HU', 'CU1', 'CA1', 'DI1']); rows.forEach(row => { if (move.has(row[0])) { row[layout.rightMeColumn + 1] = ''; row[layout.rightMeColumn + 2] = 'x'; } }); rows.find(row => row[0] === 'CX')[layout.rightMeColumn + 1] = ''; }
             const corner = document.createElement('div'); corner.className = 'corner'; corner.appendChild(createCrossButton()); sheet.appendChild(corner);

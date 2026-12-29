@@ -64,6 +64,14 @@ async function switchLayout(page, layout) {
     await expect(page).toHaveURL(new RegExp(`#${layout}$`));
 }
 
+async function dragPsdcDebug(page, label, deltaY) {
+    const box = await label.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + deltaY);
+    await page.mouse.up();
+}
+
 test('creates a patient, saves details, and keeps visits separate', async ({ page }) => {
     await createPatient(page);
     await page.locator('.patient-details-button').click();
@@ -97,6 +105,19 @@ test('marks a colored point, toggles its cross, and restores it after reload', a
     await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('X');
     await page.locator(`.point[data-key="${key}"]`).click();
     await expect(page.locator(`.point[data-key="${key}"] .point-treatment-result`)).toHaveText('');
+});
+
+test('point gesture dot is centered on the viewport', async ({ page }) => {
+    await createPatient(page);
+    const point = page.locator('.point[data-key="an-cp1-lt"]');
+    const box = await point.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+
+    const dotBox = await page.locator('.gesture-dot').boundingBox();
+    expect(Math.abs(dotBox.x + dotBox.width / 2 - 1280 / 2)).toBeLessThan(1);
+    expect(Math.abs(dotBox.y + dotBox.height / 2 - 900 / 2)).toBeLessThan(1);
+    await page.mouse.up();
 });
 
 test('left and right swipes mark the same palpation state without an outer circle', async ({ page }) => {
@@ -162,11 +183,11 @@ test('top and bottom column labels have independent names and guides', async ({ 
     const unnamedLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:ME"]');
     await expect(topLabel).toHaveAttribute('data-name', 'p-s-lt');
     await expect(bottomLabel).toHaveAttribute('data-name', 's-am-lt');
-    await expect(unnamedLabel).toHaveAttribute('data-name', '');
+    await expect(unnamedLabel).toHaveAttribute('data-name', 'p-f');
 
     await topLabel.click();
     await expect(topLabel).toHaveClass(/location-marked/);
-    await expect(page.locator('#gesture-point-name')).toHaveText('p-s-lt · 0');
+    await expect(page.locator('#gesture-point-name')).toBeHidden();
     await expect(page.locator('.point[data-key="an-cp1-lt"]')).toHaveClass(/guided/);
     await expect(page.locator('.point[data-key="an-cp1-rt"]')).toHaveClass(/guided/);
     await expect(bottomLabel).not.toHaveClass(/location-marked/);
@@ -174,7 +195,7 @@ test('top and bottom column labels have independent names and guides', async ({ 
     await bottomLabel.click();
     await expect(topLabel).toHaveClass(/location-marked/);
     await expect(bottomLabel).toHaveClass(/location-marked/);
-    await expect(page.locator('#gesture-point-name')).toHaveText('s-am-lt · 0');
+    await expect(page.locator('#gesture-point-name')).toBeHidden();
     await expect(page.locator('.point[data-key="an-me-cp1-lt"]')).not.toHaveClass(/guided/);
 });
 
@@ -209,6 +230,8 @@ test('PSDC horizontal point scores update gradients and toggle debug totals', as
     await page.evaluate(() => {
         psdc.top['L|AN'].hori = ['an-cp1-lt'];
         psdc.top['R|AN'].hori = ['an-cp1-rt'];
+        psdc.top['R|RE'].hori = ['an-cp2-lt', 'an-cp2-rt'];
+        psdc.top['L|RE'].hori = [];
         psdc.top['L|AN'].long = ['an-cp1-lt'];
         psdc.top['R|AN'].long = [];
         applyPsdcScores();
@@ -216,16 +239,39 @@ test('PSDC horizontal point scores update gradients and toggle debug totals', as
 
     await markPoint(page, 'an-cp1-lt', -64, /palpation-red/);
     await markPoint(page, 'an-cp1-rt', -32, /palpation-green/);
+    await markPoint(page, 'an-cp2-lt', -32, /palpation-green/);
+    await markPoint(page, 'an-cp2-rt', -32, /palpation-green/);
 
     const leftLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:L|AN"]');
     const rightLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:R|AN"]');
-    await expect(leftLabel).toHaveAttribute('data-score', '6');
+    const middleLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:R|RE"]');
+    const zeroLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:L|RE"]');
+    await expect(leftLabel).toHaveAttribute('data-score', '9');
     await expect(rightLabel).toHaveAttribute('data-score', '2');
-    expect(await leftLabel.evaluate(label => label.style.background)).toContain('linear-gradient');
-    expect(await rightLabel.evaluate(label => label.style.background)).toContain('linear-gradient');
+    await expect(middleLabel).toHaveAttribute('data-score', '4');
+    await expect(zeroLabel).toHaveAttribute('data-score', '0');
+    const leftBackground = await leftLabel.evaluate(label => label.style.background);
+    const rightBackground = await rightLabel.evaluate(label => label.style.background);
+    const middleBackground = await middleLabel.evaluate(label => label.style.background);
+    expect(leftBackground).toContain('linear-gradient');
+    expect(rightBackground).toContain('linear-gradient');
+    expect(middleBackground).toContain('linear-gradient');
+    expect(await zeroLabel.evaluate(label => label.style.background)).toBe('');
+    const leftColor = leftBackground.match(/rgba?\((\d+), (\d+), (\d+)/);
+    expect(leftColor).not.toBeNull();
+    expect(Number(leftColor[1])).toBeGreaterThan(Number(leftColor[2]));
+    expect(Number(leftColor[1])).toBeGreaterThan(Number(leftColor[3]));
+    const rightColor = rightBackground.match(/rgba?\((\d+), (\d+), (\d+)/);
+    expect(rightColor).not.toBeNull();
+    expect(Number(rightColor[1])).toBeGreaterThan(Number(rightColor[3]));
+    expect(Number(rightColor[2])).toBeGreaterThan(Number(rightColor[3]));
+    const middleColor = middleBackground.match(/rgba?\((\d+), (\d+), (\d+)/);
+    expect(middleColor).not.toBeNull();
+    expect(Number(middleColor[2])).toBeGreaterThan(Number(middleColor[1]));
+    expect(Number(middleColor[2])).toBeGreaterThan(Number(middleColor[3]));
 
     await leftLabel.click();
-    await expect(page.locator('#gesture-point-name')).toHaveText('p-s-lt · 6');
+    await expect(page.locator('#gesture-point-name')).toBeHidden();
     await expect(page.locator('.point[data-key="an-cp1-lt"]')).toHaveClass(/guided/);
     await expect(page.locator('.point[data-key="an-cp1-rt"]')).not.toHaveClass(/guided/);
 
@@ -242,6 +288,45 @@ test('PSDC horizontal point scores update gradients and toggle debug totals', as
     await expect(leftLabel).toHaveAttribute('data-score', '2');
     await page.mouse.up();
     await expect(leftLabel).toHaveAttribute('data-score', '2');
+});
+
+test('directional PSDC drags temporarily highlight scoring points and keep the debug text transparent', async ({ page }) => {
+    await createPatient(page);
+    await page.evaluate(() => {
+        psdc.top['L|AN'].hori = ['an-cp1-lt', 'an-cp1-rt'];
+        psdc.bottom['L|AN'].hori = ['an-cp2-lt'];
+        applyPsdcScores();
+    });
+    await markPoint(page, 'an-cp1-lt', -64, /palpation-red/);
+
+    const topLabel = page.locator('.column-label[data-edge="top"][data-location-key="top:L|AN"]');
+    await dragPsdcDebug(page, topLabel, 20);
+    await expect(page.locator('.point[data-key="an-cp1-lt"]')).toHaveClass(/psdc-debug/);
+    await expect(page.locator('.point[data-key="an-cp1-rt"]')).toHaveClass(/psdc-debug/);
+    const debugOverlayColor = await page.locator('.point[data-key="an-cp1-lt"]').evaluate(point => getComputedStyle(point, '::after').backgroundColor);
+    expect(debugOverlayColor).toBe('rgba(156, 163, 175, 0.4)');
+    await expect(page.locator('#gesture-point-name')).toHaveText('p-s-lt · 9an-cp1-lt · 9');
+    await expect(topLabel).not.toHaveClass(/location-marked/);
+    await expect(page.locator('#gesture-point-name')).toHaveClass(/persistent/);
+    await expect(page.locator('#gesture-point-name')).toHaveCSS('text-align', 'center');
+    await expect(page.locator('.score-debug-title')).toHaveCSS('text-align', 'center');
+    await expect(page.locator('.score-debug-points')).toHaveCSS('text-align', 'left');
+    await expect(page.locator('.score-debug-point')).toHaveCSS('white-space', 'nowrap');
+    await expect(page.locator('#gesture-point-name')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await page.waitForTimeout(2100);
+    await expect(page.locator('#gesture-point-name')).toBeVisible();
+
+    await dragPsdcDebug(page, topLabel, 20);
+    await expect(page.locator('.point[data-key="an-cp1-lt"]')).not.toHaveClass(/psdc-debug/);
+    await expect(page.locator('#gesture-point-name')).toBeHidden();
+    const storedMarks = await page.evaluate(() => JSON.parse(localStorage.getItem('fm-patient-record-patients'))['Test Patient'].visits['01'].locationMarks);
+    expect(storedMarks).toBeUndefined();
+
+    const bottomLabel = page.locator('.column-label[data-edge="bottom"][data-location-key="bottom:L|AN"]');
+    await dragPsdcDebug(page, bottomLabel, -20);
+    await expect(page.locator('.point[data-key="an-cp2-lt"]')).toHaveClass(/psdc-debug/);
+    await dragPsdcDebug(page, bottomLabel, -20);
+    await expect(page.locator('.point[data-key="an-cp2-lt"]')).not.toHaveClass(/psdc-debug/);
 });
 
 test('selected PSDC balancing rules remain visible until treatment crosses are balanced', async ({ page }) => {
