@@ -609,6 +609,25 @@ test('exports and restores all storage with multiple patients and visits', async
     expect(patients['Storage Beta'].visits['01'].patientDetails.occupation).toBe('Other patient');
 });
 
+test('prepares the full storage JSON for an iOS Shortcut URL', async ({ page }) => {
+    await createPatient(page, 'Shortcut Patient');
+    await markPointGreen(page, 'an-cp1-lt');
+    await page.evaluate(() => {
+        window.storageShortcutProbe = storageExportShortcutUrl();
+    });
+
+    const shortcutUrl = await page.evaluate(() => window.storageShortcutProbe);
+    expect(shortcutUrl).toMatch(/^shortcuts:\/\/run-shortcut\?name=FM%20Patient%20Record%20Backup&input=text&text=/);
+    const encodedPayload = new URL(shortcutUrl.replace('shortcuts://', 'https://')).searchParams.get('text');
+    const payload = JSON.parse(encodedPayload);
+    expect(payload['fm-patient-record-active-patient']).toBe('Shortcut Patient');
+    expect(payload['fm-patient-record-active-treatment']).toBe('01');
+    expect(payload['fm-patient-record-patients']['Shortcut Patient'].visits['01'].points['an-cp1-lt'].palpation).toBe(2);
+
+    await openStateDialog(page);
+    await expect(page.locator('#export-storage-shortcut')).toHaveCSS('grid-column', '1 / -1');
+});
+
 test.describe('mobile viewport', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

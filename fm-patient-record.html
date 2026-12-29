@@ -197,6 +197,7 @@
                 <button id="import-grey-points" type="button">Import grey points</button>
                 <button id="export-grey-points" type="button">Export grey points</button>
             </div>
+            <div class="state-data-actions"><button id="export-storage-shortcut" class="full-span" type="button">Export storage to iOS Shortcut</button></div>
             <div class="grey-point-actions">
                 <button id="import-yellow-points" type="button">Import yellow points</button>
                 <button id="export-yellow-points" type="button">Export yellow points</button>
@@ -994,6 +995,10 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         let activeTreatmentPoint;
         let treatmentNumberButton;
         let treatmentResultButton;
+        // === Example: shortcuts://run-shortcut?name=Backup&input=text&text=%7B%22patients%22%3A%7B%7D%7D
+        // In code, replace the encoded text with `${encodeURIComponent(JSON.stringify(storageExportData()))}`.
+        // Change the shortcut name here; use `?` instead of `&` before `input` when the base URL has no existing query string.
+        const storageExportShortcutUrlScheme = 'shortcuts://run-shortcut?name=FM%20Patient%20Record%20Backup';
         const storageKeys = { patients: 'fm-patient-record-patients', activePatient: 'fm-patient-record-active-patient', activeTreatment: 'fm-patient-record-active-treatment' };
         let activeTreatmentNumber = '01';
         let activePatientName = localStorage.getItem(storageKeys.activePatient) || '';
@@ -1001,6 +1006,19 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         function getPatientStorageKey() { return storageKeys.patients; }
         function loadPatients() { try { const patients = JSON.parse(localStorage.getItem(getPatientStorageKey())); return patients && typeof patients === 'object' && !Array.isArray(patients) ? patients : {}; } catch { return {}; } }
         function savePatients(patients) { localStorage.setItem(getPatientStorageKey(), JSON.stringify(patients)); }
+        function storageExportData() {
+            saveCurrentPatient();
+            return {
+                [getPatientStorageKey()]: loadPatients(),
+                [storageKeys.activePatient]: activePatientName,
+                [storageKeys.activeTreatment]: activeTreatmentNumber
+            };
+        }
+        function storageExportShortcutUrl() {
+            const encodedStorageJson = encodeURIComponent(JSON.stringify(storageExportData()));
+            const separator = storageExportShortcutUrlScheme.includes('?') ? '&' : '?';
+            return `${storageExportShortcutUrlScheme}${separator}input=text&text=${encodedStorageJson}`;
+        }
         function currentPatient() { return loadPatients()[activePatientName] || { visits: {} }; }
         function loadTreatments() { return currentPatient().visits || {}; }
         function currentTreatment() { return loadTreatments()[activeTreatmentNumber] || {}; }
@@ -1925,9 +1943,18 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
         document.getElementById('import-json').addEventListener('click', async () => { try { const imported = normalizePatients(JSON.parse(await navigator.clipboard.readText())); const entries = Object.entries(imported); if (entries.length !== 1) throw new Error('Expected a JSON map containing one patient.'); const [patientName, patient] = entries[0]; const patients = loadPatients(); patients[patientName] = patient; savePatients(patients); activePatientName = patientName; activeTreatmentNumber = '01'; localStorage.setItem(storageKeys.activePatient, patientName); localStorage.setItem(storageKeys.activeTreatment, activeTreatmentNumber); refreshCurrentPatient(); stateDialog.close(); } catch (error) { alert(`Unable to import patient JSON: ${error.message}`); } });
         document.getElementById('export-json').addEventListener('click', async () => { try { if (!activePatientName) throw new Error('Load or create a patient first.'); saveCurrentPatient(); await navigator.clipboard.writeText(JSON.stringify({ [activePatientName]: currentPatient() }, null, 2)); stateDialog.close(); } catch (error) { alert(`Unable to export patient JSON: ${error.message}`); } });
         document.getElementById('import-all-json').addEventListener('click', async () => { try { const imported = JSON.parse(await navigator.clipboard.readText()); const patients = normalizePatients(imported[getPatientStorageKey()]); if (!Object.keys(patients).length) throw new Error('Expected a storage JSON export.'); const importedPatientName = imported[storageKeys.activePatient]; const importedTreatmentNumber = imported[storageKeys.activeTreatment]; savePatients(patients); activePatientName = patients[importedPatientName] ? importedPatientName : Object.keys(patients)[0]; activeTreatmentNumber = patients[activePatientName].visits?.[importedTreatmentNumber] ? importedTreatmentNumber : '01'; localStorage.setItem(storageKeys.activePatient, activePatientName); localStorage.setItem(storageKeys.activeTreatment, activeTreatmentNumber); refreshCurrentPatient(); stateDialog.close(); } catch (error) { alert(`Unable to import storage JSON: ${error.message}`); } });
-        document.getElementById('export-all-json').addEventListener('click', async () => { try { saveCurrentPatient(); await navigator.clipboard.writeText(JSON.stringify({ [getPatientStorageKey()]: loadPatients(), [storageKeys.activePatient]: activePatientName, [storageKeys.activeTreatment]: activeTreatmentNumber }, null, 2)); stateDialog.close(); } catch (error) { alert(`Unable to export storage JSON: ${error.message}`); } });
+        document.getElementById('export-all-json').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(storageExportData(), null, 2)); stateDialog.close(); } catch (error) { alert(`Unable to export storage JSON: ${error.message}`); } });
         document.getElementById('import-grey-points').addEventListener('click', async () => { try { const text = await navigator.clipboard.readText(); restoreSelectedGreyPoints(JSON.parse(text.replace(/'/g, '"'))); stateDialog.close(); } catch (error) { alert(`Unable to import grey points: ${error.message}`); } });
         document.getElementById('export-grey-points').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`[${selectedGreyPointKeys().map(key => `'${key}'`).join(', ')}]`); saveState(); stateDialog.close(); } catch (error) { alert(`Unable to export grey points: ${error.message}`); } });
+        document.getElementById('export-storage-shortcut').addEventListener('click', async () => {
+            try {
+                const shortcutUrl = storageExportShortcutUrl();
+                await navigator.clipboard.writeText(shortcutUrl);
+                window.location.assign(shortcutUrl);
+            } catch (error) {
+                alert(`Unable to export storage to iOS Shortcut: ${error.message}`);
+            }
+        });
         ['yellow', 'green', 'red'].forEach(state => {
             document.getElementById(`import-${state}-points`).addEventListener('click', async () => { try { const text = await navigator.clipboard.readText(); restoreSelectedColoredPoints(state, JSON.parse(text.replace(/'/g, '"'))); stateDialog.close(); } catch (error) { alert(`Unable to import ${state} points: ${error.message}`); } });
             document.getElementById(`export-${state}-points`).addEventListener('click', async () => { try { await navigator.clipboard.writeText(`[${selectedPointKeys(state).map(key => `'${key}'`).join(', ')}]`); saveState(); stateDialog.close(); } catch (error) { alert(`Unable to export ${state} points: ${error.message}`); } });
