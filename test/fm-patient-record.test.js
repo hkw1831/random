@@ -219,9 +219,13 @@ test('PSDC fields are boilerplated for every top and bottom column', () => {
     }
 });
 
-test('segment match rules are boilerplated for every row and edge', () => {
-    const block = sourceBlock('const segmentRules = ', '        const psdcSagittalPoints = ');
-    const segmentRules = eval(`(${block.replace(/^const segmentRules = /, '').trim().replace(/;$/, '')})`);
+function loadSegmentRules() {
+    const block = sourceBlock('function matchingPatternForPrefixes', '        const psdcSagittalPoints = ');
+    return Function('layouts', `${block}\nreturn segmentRules;`)({ fmmd: { csv: layoutCsv('FMMD') } });
+}
+
+test('segment match rules are generated for every row and edge', () => {
+    const segmentRules = loadSegmentRules();
     const rowNames = parseLayout('FMMD').rows.map(row => row[0]);
 
     ['left', 'right'].forEach(edge => rowNames.forEach(rowName => {
@@ -229,11 +233,35 @@ test('segment match rules are boilerplated for every row and edge', () => {
         segmentRules[edge][rowName].forEach(rule => {
             assert.equal(typeof rule.name, 'string');
             assert.ok(Array.isArray(rule.matchingPattern));
-            assert.equal(rule.matchingPattern.length, 2);
-            rule.matchingPattern.forEach(group => assert.ok(Array.isArray(group)));
+            assert.ok(rule.matchingPattern.length > 0);
+            rule.matchingPattern.forEach(group => {
+                assert.ok(Array.isArray(group));
+                assert.equal(group.length, 3);
+            });
             assert.match(rule.color, /^#[0-9a-f]{6}$/i);
         });
     }));
+});
+
+test('hori and long matching patterns include the requested side and bilateral side', () => {
+    const block = sourceBlock('function matchingPatternForPrefixes', '        const segmentNames = ');
+    const helpers = Function(`${block}\nreturn { horiMatchingPattern, longMatchingPattern };`)();
+
+    const horiLt = helpers.horiMatchingPattern('CP1', 'lt');
+    assert.equal(horiLt.length, 2);
+    assert.deepEqual(horiLt.map(group => group[2]), [' lt( |$)', ' bi( |$)']);
+    assert.ok(horiLt.every(group => group[0] === '^SiPa'));
+    assert.ok(horiLt.every(group => group[1] === ' cp1( |$)'));
+
+    const longRt = helpers.longMatchingPattern('LU2', 'rt');
+    assert.equal(longRt.length, 14);
+    assert.deepEqual([...new Set(longRt.map(group => group[2]))], [' rt( |$)', ' bi( |$)']);
+    assert.ok(longRt.every(group => group[1] === ' lu( |$)'));
+    assert.throws(() => helpers.horiMatchingPattern('CP1', 'bi'), /Expected segment side lt or rt/);
+    assert.deepEqual(helpers.horiMatchingPattern('Pv3D', 'LT').map(group => group.slice(1)), [
+        [' pv( |$)', ' lt( |$)'],
+        [' pv( |$)', ' bi( |$)']
+    ]);
 });
 
 test('PSDC balancing accepts ratios from 1:1 through 3:1 in either direction', () => {

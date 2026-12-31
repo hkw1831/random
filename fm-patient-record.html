@@ -380,260 +380,28 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
             ] }
         ];
         const guideSets = guideGroups.flatMap(group => group.guides);
-        const segmentRules = {
-        left: {
-            CP1: [
-                { name: 'cp1-hypo-lt', matchingPattern: [['^SiPa', ' cp1( |$)', ' lt( |$)'], ['^SiPa', ' cp1( |$)', ' bi( |$)']], color: '#0ea5e9' },
-                { name: 'CP1-hori-lt', matchingPattern: [['^pc', ' cp1 ', ' lt '], ['^pp', ' cp1 ', ' bi ']['^f', ' cp1 ', ' lt '], ['^s', ' cp1 ', ' bi ']['^t', ' cp1 ', ' lt '], ['^o', ' cp1 ', ' bi ']['^id', ' cp1 ', ' lt ']], color: '#64748b' }
-            ],
-            CP2: [
-                { name: 'CP2-long-lt', matchingPattern: [['^SiPa', ' cp2', ' lt '], ['^SiPa', ' cp2 ', ' bi ']], color: '#0ea5e9' },
-                { name: 'CP2-hori-lt', matchingPattern: [['^pc', ' cp2 ', ' lt '], ['^pp', ' cp2 ', ' bi ']['^f', ' cp2 ', ' lt '], ['^s', ' cp2 ', ' bi ']['^t', ' cp2 ', ' lt '], ['^o', ' cp2 ', ' bi ']['^id', ' cp2 ', ' lt ']], color: '#64748b' }
-            ],
-            CP3: [
-                { name: 'CP3-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CP3-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CL: [
-                { name: 'CL-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CL-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TH1: [
-                { name: 'TH1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TH1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TH2: [
-                { name: 'TH2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TH2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TH3: [
-                { name: 'TH3-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TH3-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            LU1P: [
-                { name: 'LU1P-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'LU1P-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            LU2: [
-                { name: 'LU2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'LU2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            LU3D: [
-                { name: 'LU3D-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'LU3D-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PV1P: [
-                { name: 'PV1P-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PV1P-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PV2: [
-                { name: 'PV2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PV2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PV3D: [
-                { name: 'PV3D-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PV3D-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CX: [
-                { name: 'CX-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CX-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            GE1: [
-                { name: 'GE1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'GE1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            GE2: [
-                { name: 'GE2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'GE2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            GE3: [
-                { name: 'GE3-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'GE3-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TA1: [
-                { name: 'TA1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TA1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TA2: [
-                { name: 'TA2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TA2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PE1: [
-                { name: 'PE1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PE1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PE2: [
-                { name: 'PE2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PE2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PE3: [
-                { name: 'PE3-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PE3-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            SC1: [
-                { name: 'SC1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'SC1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            SC2: [
-                { name: 'SC2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'SC2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            HU: [
-                { name: 'HU-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'HU-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CU1: [
-                { name: 'CU1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CU1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CU2: [
-                { name: 'CU2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CU2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CA1: [
-                { name: 'CA1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CA1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CA2: [
-                { name: 'CA2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CA2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            DI1: [
-                { name: 'DI1-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'DI1-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            DI2: [
-                { name: 'DI2-long-lt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'DI2-hori-lt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ]
-        },
-        right: {
-            CP1: [
-                { name: 'CP1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CP1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CP2: [
-                { name: 'CP2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CP2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CP3: [
-                { name: 'CP3-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CP3-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CL: [
-                { name: 'CL-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CL-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TH1: [
-                { name: 'TH1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TH1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TH2: [
-                { name: 'TH2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TH2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TH3: [
-                { name: 'TH3-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TH3-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            LU1P: [
-                { name: 'LU1P-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'LU1P-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            LU2: [
-                { name: 'LU2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'LU2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            LU3D: [
-                { name: 'LU3D-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'LU3D-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PV1P: [
-                { name: 'PV1P-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PV1P-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PV2: [
-                { name: 'PV2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PV2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PV3D: [
-                { name: 'PV3D-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PV3D-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CX: [
-                { name: 'CX-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CX-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            GE1: [
-                { name: 'GE1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'GE1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            GE2: [
-                { name: 'GE2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'GE2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            GE3: [
-                { name: 'GE3-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'GE3-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TA1: [
-                { name: 'TA1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TA1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            TA2: [
-                { name: 'TA2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'TA2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PE1: [
-                { name: 'PE1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PE1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PE2: [
-                { name: 'PE2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PE2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            PE3: [
-                { name: 'PE3-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'PE3-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            SC1: [
-                { name: 'SC1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'SC1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            SC2: [
-                { name: 'SC2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'SC2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            HU: [
-                { name: 'HU-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'HU-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CU1: [
-                { name: 'CU1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CU1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CU2: [
-                { name: 'CU2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CU2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CA1: [
-                { name: 'CA1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CA1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            CA2: [
-                { name: 'CA2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'CA2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            DI1: [
-                { name: 'DI1-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'DI1-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ],
-            DI2: [
-                { name: 'DI2-long-rt', matchingPattern: [[], []], color: '#64748b' },
-                { name: 'DI2-hori-rt', matchingPattern: [[], []], color: '#0ea5e9' }
-            ]
+        function matchingPatternForPrefixes(segmentName, side, prefixes) {
+            const inputSegment = String(segmentName).trim().toLowerCase();
+            const normalizedSegment = /^cp[123]$/.test(inputSegment) ? inputSegment : inputSegment.replace(/\d+.*$/, '');
+            const normalizedSide = String(side).trim().toLowerCase();
+            if (!/^(cp[123]?|cl|th|lu|pv|cx|ge|ta|pe|sc|hu|cu|ca|di)(?:\d+|p|d)*$/.test(inputSegment)) throw new Error('Expected a valid segment name.');
+            if (!['lt', 'rt'].includes(normalizedSide)) throw new Error('Expected segment side lt or rt.');
+            const sides = [normalizedSide, 'bi'];
+            return prefixes.flatMap(prefix => sides.map(pointSide => [prefix, ` ${normalizedSegment}( |$)`, ` ${pointSide}( |$)`]));
         }
-    };
+        function horiMatchingPattern(segmentName, side) {
+            return matchingPatternForPrefixes(segmentName, side, ['^SiPa ', '^h ']);
+        }
+        function longMatchingPattern(segmentName, side) {
+            return matchingPatternForPrefixes(segmentName, side, ['^pc', '^pp ', '^f ', '^s ', '^t ', '^o ', '^id ']);
+        }
+        const segmentNames = layouts.fmmd.csv.trim().split('\n').slice(1).map(line => line.split(',')[0]);
+        const segmentRules = Object.fromEntries([['left', 'lt'], ['right', 'rt']].map(([edge, side]) => [edge,
+            Object.fromEntries(segmentNames.map(segmentName => [segmentName, [
+                { name: `${segmentName}-hori-${side}`, matchingPattern: horiMatchingPattern(segmentName, side), color: '#0ea5e9' },
+                { name: `${segmentName}-long-${side}`, matchingPattern: longMatchingPattern(segmentName, side), color: '#64748b' }
+            ]]))
+        ]));
         const psdcSagittalPoints = ['an-cp1-lt', 'an-cp1-rt', 're-cp1-lt', 're-cp1-rt',
                                                  'an-cp2-lt', 'an-cp2-rt', 're-cp2-lt', 're-cp2-rt',
                                                  'an-cp3-lt', 'an-cp3-rt', 're-cp3-lt', 're-cp3-rt',
@@ -726,7 +494,11 @@ DI2,x,x,,,,,,,x,x,x,x,,,,,,,,x,x`,
                 b: ['er-cx-rt', 'er-ge-rt', 'er-ta-rt', 'er-pe-rt'] },
             { name: 'T',
                 a: ['ir-cp1-lt', 'er-cp1-rt', 'ir-cp2-lt', 'er-cp2-rt', 'ir-cp3-lt', 'er-cp3-rt', 'ir-cl-lt', 'er-cl-rt', 'ir-th-lt', 'er-th-rt', 'ir-lu-lt', 'er-lu-rt', 'ir-pv-lt', 'er-pv-rt', 'ir-cx-lt', 'er-cx-rt', 'ir-sc-lt', 'er-sc-rt'],
-                b: ['ir-cp1-rt', 'er-cp1-lt', 'ir-cp2-rt', 'er-cp2-lt', 'ir-cp3-rt', 'er-cp3-lt', 'ir-cl-rt', 'er-cl-lt', 'ir-th-rt', 'er-th-lt', 'ir-lu-rt', 'er-lu-lt', 'ir-pv-rt', 'er-pv-lt', 'ir-cx-rt', 'er-cx-lt', 'ir-sc-rt', 'er-sc-lt'] }
+                b: ['ir-cp1-rt', 'er-cp1-lt', 'ir-cp2-rt', 'er-cp2-lt', 'ir-cp3-rt', 'er-cp3-lt', 'ir-cl-rt', 'er-cl-lt', 'ir-th-rt', 'er-th-lt', 'ir-lu-rt', 'er-lu-lt', 'ir-pv-rt', 'er-pv-lt', 'ir-cx-rt', 'er-cx-lt', 'ir-sc-rt', 'er-sc-lt'] },
+            { name: 'T-BI',
+                a: ['ir-cp1-lt', 'er-cp1-lt', 'ir-cp2-lt', 'er-cp2-lt', 'ir-cp3-lt', 'er-cp3-lt', 'ir-cl-lt', 'er-cl-lt', 'ir-th-lt', 'er-th-lt', 'ir-lu-lt', 'er-lu-lt', 'ir-pv-lt', 'er-pv-lt', 'ir-cx-lt', 'er-cx-lt', 'ir-sc-lt', 'er-sc-lt'],
+                b: ['ir-cp1-rt', 'er-cp1-rt', 'ir-cp2-rt', 'er-cp2-rt', 'ir-cp3-rt', 'er-cp3-rt', 'ir-cl-rt', 'er-cl-rt', 'ir-th-rt', 'er-th-rt', 'ir-lu-rt', 'er-lu-rt', 'ir-pv-rt', 'er-pv-rt', 'ir-cx-rt', 'er-cx-rt', 'ir-sc-rt', 'er-sc-rt']
+            }
         ];
 
         const psdcFrontalPoints = [
